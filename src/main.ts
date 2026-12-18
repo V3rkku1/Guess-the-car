@@ -33,6 +33,8 @@ for (const k of ['sound', 'confirm', 'timer'] as (keyof Options)[]) {
 
 const MODES = [['Cars', 'A millionaire-style quiz for car people', null], ['Football', 'A millionaire-style quiz for football fans', FOOTBALL], ['Military', 'Miljonäärivisa tuleville varusmiehille', MILITARY]] as const;
 let mode = Number(load('carMode', 0)) % MODES.length; // older saves hold a boolean: true = football
+// Military mode is in Finnish: L(english, finnish) picks the UI text. Skipped: an i18n library, tooltips.
+const L = (en: string, fi: string) => mode === 2 ? fi : en;
 $('mode').onclick = () => { mode = (mode + 1) % MODES.length; save('carMode', mode); show('menu'); };
 
 const safeAmount = () => { const i = [...SAFE].reverse().find(i => i < S.level); return i === undefined ? 0 : PRIZES[i]; };
@@ -61,7 +63,7 @@ async function next() {
   // Fall back to easier pools if a hard pool runs dry.
   let pool: Question[] = [];
   for (let k = d; k >= 1 && !pool.length; k--) pool = questionPool(S.cat, k as Difficulty).filter(x => !S.used.has(key(x)));
-  $('q').textContent = 'Loading…'; $('answers').innerHTML = ''; setPhoto(true);
+  $('q').textContent = L('Loading…', 'Ladataan…'); $('answers').innerHTML = ''; setPhoto(true);
   let q = pool[rnd(pool.length)], src: string | undefined;
   for (let tries = 0; tries < 4; tries++) { // picture questions need a photo; else try another
     q = pool[rnd(pool.length)];
@@ -84,7 +86,7 @@ async function next() {
     b.onclick = () => pick(b);
     $('answers').append(b);
   });
-  $('qlabel').innerHTML = `Question ${S.level + 1} of 15 &nbsp;·&nbsp; <b>${euro(PRIZES[S.level])}</b>`;
+  $('qlabel').innerHTML = `${L('Question', 'Kysymys')} ${S.level + 1}/15 &nbsp;·&nbsp; <b>${euro(PRIZES[S.level])}</b>`;
   $('status').textContent = '';
   $('prog').style.width = S.level / 15 * 100 + '%';
   renderLadder();
@@ -109,7 +111,7 @@ function startTimer() {
     if (S.time > 0) { if (S.time <= 5) SFX.tick(); return; }
     clearInterval(tick);
     S.busy = true; lock(true); reveal(); SFX.bad();
-    setTimeout(() => end(false, safeAmount(), `Time's up. The answer was <b>${cur().a}</b>.` + learn()), 1500);
+    setTimeout(() => end(false, safeAmount(), `${L("Time's up. The answer was", 'Aika loppui. Oikea vastaus oli')} <b>${cur().a}</b>.` + learn()), 1500);
   }, 1000);
 }
 
@@ -130,7 +132,7 @@ function pick(btn: HTMLButtonElement) {
   if (OPT.confirm && S.sel !== btn) {
     buttons().forEach(b => b.classList.remove('sel'));
     btn.classList.add('sel'); S.sel = btn; SFX.sel();
-    $('status').textContent = 'Final answer? Click it again or press Enter to lock it in.';
+    $('status').textContent = L('Final answer? Click it again or press Enter to lock it in.', 'Lopullinen vastaus? Klikkaa uudelleen tai lukitse Enterillä.');
     return;
   }
   answer(btn);
@@ -142,15 +144,15 @@ function answer(btn: HTMLButtonElement) {
   clearInterval(tick);
   lock(true);
   btn.classList.add('sel'); SFX.sel();
-  $('status').textContent = 'Locked in…';
+  $('status').textContent = L('Locked in…', 'Lukittu…');
   setTimeout(() => {
     const right = text(btn) === cur().a;
     reveal();
     if (!right) btn.classList.add('bad');
     if (right) SFX.ok(); else SFX.bad();
     setTimeout(() => {
-      if (!right) return end(false, safeAmount(), `The correct answer was <b>${cur().a}</b>.` + learn());
-      if (S.level === 14) return end(true, PRIZES[14], 'You answered all 15 questions!');
+      if (!right) return end(false, safeAmount(), `${L('The correct answer was', 'Oikea vastaus oli')} <b>${cur().a}</b>.` + learn());
+      if (S.level === 14) return end(true, PRIZES[14], L('You answered all 15 questions!', 'Vastasit kaikkiin 15 kysymykseen oikein!'));
       S.level++;
       next().then(() => lock(false));
     }, 1800);
@@ -171,13 +173,13 @@ function end(won: boolean, amount: number, msg: string) {
   s.played++; s.best = Math.max(s.best, amount); if (won) s.wins++;
   save('carStats', STATS);
   if (won) { SFX.win(); $('prog').style.width = '100%'; }
-  dialog(won ? 'Millionaire!' : 'Game over',
-    `<p>${msg}</p><p>You leave with <span class="money">${euro(amount)}</span></p>`,
-    [['again', 'Play again'], ['menu', 'Categories']], '<button type="button" class="big alt" id="share">Share</button>');
+  dialog(won ? L('Millionaire!', 'Miljonääri!') : L('Game over', 'Peli päättyi'),
+    `<p>${msg}</p><p>${L('You leave with', 'Voittosi:')} <span class="money">${euro(amount)}</span></p>`,
+    [['again', L('Play again', 'Pelaa uudelleen')], ['menu', L('Categories', 'Kategoriat')]], `<button type="button" class="big alt" id="share">${L('Share', 'Jaa')}</button>`);
   $('share').onclick = () => {
-    const msg = `I won ${euro(amount)} on Guess the Car (${title(S.cat)}). Can you beat it?`;
+    const msg = L(`I won ${euro(amount)} on Guess the Car (${title(S.cat)}). Can you beat it?`, `Voitin ${euro(amount)} Guess the Car -visassa (${title(S.cat)}). Pystytkö parempaan?`);
     if (navigator.share) navigator.share({text: msg, url: location.href}).catch(() => {});
-    else navigator.clipboard?.writeText(`${msg} ${location.href}`).then(() => { $('share').textContent = 'Link copied'; }, () => {});
+    else navigator.clipboard?.writeText(`${msg} ${location.href}`).then(() => { $('share').textContent = L('Link copied', 'Linkki kopioitu'); }, () => {});
   };
   dlg.onclose = () => dlg.returnValue === 'again' ? start(S.cat) : show('menu');
 }
@@ -200,7 +202,7 @@ $('laud').onclick = () => {
   const w = cur().opts.map(o => gone.includes(o) ? 0 : (o === cur().a && Math.random() < accuracy ? 40 + rnd(40) : 5 + rnd(30)));
   const sum = w.reduce((a, b) => a + b, 0);
   const pct = w.map(x => Math.round(x / sum * 100));
-  dialog('Ask the audience', `<div class="bars">${pct.map((p, i) => `<div class="bar"><span>${p}%</span><i style="height:${p}%"></i><b>${'ABCD'[i]}</b></div>`).join('')}</div>`);
+  dialog(L('Ask the audience', 'Kysy yleisöltä'), `<div class="bars">${pct.map((p, i) => `<div class="bar"><span>${p}%</span><i style="height:${p}%"></i><b>${'ABCD'[i]}</b></div>`).join('')}</div>`);
 };
 
 $('lphone').onclick = () => {
@@ -209,16 +211,17 @@ $('lphone').onclick = () => {
   const knows = Math.random() < 0.95 - S.level * 0.045;
   const guess = knows ? cur().a : left[rnd(left.length)];
   const letter = 'ABCD'[cur().opts.indexOf(guess)];
-  const line = knows && S.level < 10 ? `Oh, I know this one. It's <b>${letter}, ${guess}</b>. Definitely.`
-    : knows ? `I think it's <b>${letter}, ${guess}</b>. Pretty sure, but don't quote me.`
-    : `Honestly, no idea. If I had to guess, <b>${letter}, ${guess}</b>? Sorry.`;
-  dialog('Phone a friend', `<p>“${line}”</p>`);
+  const g = `<b>${letter}, ${guess}</b>`;
+  const line = knows && S.level < 10 ? L(`Oh, I know this one. It's ${g}. Definitely.`, `Tämän minä tiedän. Se on ${g}. Ehdottomasti.`)
+    : knows ? L(`I think it's ${g}. Pretty sure, but don't quote me.`, `Luulen, että se on ${g}. Melko varma, mutta älä lainaa minua.`)
+    : L(`Honestly, no idea. If I had to guess, ${g}? Sorry.`, `Ei aavistustakaan. Jos pitäisi arvata, ${g}? Sori.`);
+  dialog(L('Phone a friend', 'Soita kaverille'), `<p>“${line}”</p>`);
 };
 
 $('walk').onclick = () => {
   const amount = S.level ? PRIZES[S.level - 1] : 0;
-  dialog('Walk away?', `<p>Stop here and keep <span class="money">${euro(amount)}</span>?</p>`, [['no', 'Keep playing'], ['yes', 'Take the money']]);
-  dlg.onclose = () => { if (dlg.returnValue === 'yes') end(false, amount, `You walked away. The answer was <b>${cur().a}</b>.` + learn()); };
+  dialog(L('Walk away?', 'Luovutatko?'), `<p>${L('Stop here and keep', 'Lopetatko tähän ja pidät')} <span class="money">${euro(amount)}</span>?</p>`, [['no', L('Keep playing', 'Jatka peliä')], ['yes', L('Take the money', 'Ota rahat')]]);
+  dlg.onclose = () => { if (dlg.returnValue === 'yes') end(false, amount, `${L('You walked away. The answer was', 'Luovutit. Oikea vastaus oli')} <b>${cur().a}</b>.` + learn()); };
 };
 
 document.onkeydown = e => {
@@ -239,14 +242,16 @@ function show(id: 'menu' | 'play') {
   $('mode').hidden = id !== 'menu';
   if (id !== 'menu') return;
   const [name, sub, extra] = MODES[mode];
-  $('mode').textContent = MODES[(mode + 1) % MODES.length][0];
+  $('mode').textContent = L(MODES[(mode + 1) % MODES.length][0], 'Autot');
+  document.documentElement.lang = L('en', 'fi');
+  document.querySelectorAll<HTMLElement>('[data-fi]').forEach(e => { e.dataset.en ??= e.innerHTML; e.innerHTML = L(e.dataset.en, e.dataset.fi!); });
   $('sub').textContent = sub;
   const all = Object.values(STATS);
   const best = Math.max(load('carBest', 0), ...all.map(s => s.best));
   const played = all.reduce((n, s) => n + s.played, 0);
-  $('best').textContent = played ? `Best win ${euro(best)} · ${played} games played` : '';
+  $('best').textContent = played ? L(`Best win ${euro(best)} · ${played} games played`, `Paras voitto ${euro(best)} · ${played} peliä pelattu`) : '';
   const keys = Object.keys(CATS).filter(k => !(k in FOOTBALL) && !(k in MILITARY));
-  const groups: [string, string[]][] = extra ? [[name, Object.keys(extra)]] : [
+  const groups: [string, string[]][] = extra ? [[L(name, 'Armeija'), Object.keys(extra)]] : [
     ['Mixed', ['All', ...keys.filter(k => CATS[k].pick)]],
     ['Trivia', keys.filter(k => !CATS[k].brands && !CATS[k].pick && !CATS[k].series)],
     ['By country', keys.filter(k => CATS[k].brands)],
@@ -255,8 +260,8 @@ function show(id: 'menu' | 'play') {
   const tile = (k: string) => {
     const s = STATS[k];
     return `<button class="cat${CATS[k]?.series ? ' series' : ''}" data-cat="${k}"><span class="code">${k === 'All' ? 'ALL' : CATS[k].code}</span>`
-      + `<span class="name">${title(k)}</span><span class="meta">${subtitle(k)}</span>`
-      + (s ? `<span class="score">Best ${euro(s.best)} · ${s.played} played${s.wins ? ` · won ${s.wins}×` : ''}</span>` : '') + '</button>';
+      + `<span class="name">${title(k)}</span><span class="meta">${L(subtitle(k), subtitle(k).replace('questions', 'kysymystä'))}</span>`
+      + (s ? `<span class="score">${L('Best', 'Paras')} ${euro(s.best)} · ${s.played} ${L('played', 'pelattu')}${s.wins ? ` · ${L('won', 'voitettu')} ${s.wins}×` : ''}</span>` : '') + '</button>';
   };
   $('cats').innerHTML = groups.map(([name, ks]) => `<h3 class="group">${name}</h3><div class="tiles">${ks.map(tile).join('')}</div>`).join('');
 }

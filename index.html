@@ -21,17 +21,17 @@
 
 <main>
 <section class="screen on" id="menu">
-  <p class="intro">Fifteen questions between you and a million euros. Three lifelines. Get one wrong and you drop back to the last safe level. Pick a category to start.</p>
+  <p class="intro" data-fi="Viisitoista kysymystä sinun ja miljoonan euron välissä. Kolme oljenkortta. Yksi väärä vastaus, ja putoat viimeiselle varmalle tasolle. Aloita valitsemalla kategoria.">Fifteen questions between you and a million euros. Three lifelines. Get one wrong and you drop back to the last safe level. Pick a category to start.</p>
   <div id="cats"></div>
   <div class="settings">
-    <label><input type="checkbox" id="optSound"> Sound</label>
-    <label><input type="checkbox" id="optConfirm"> Ask "final answer?"</label>
-    <label><input type="checkbox" id="optTimer"> 30 second clock</label>
+    <label><input type="checkbox" id="optSound"> <span data-fi="Äänet">Sound</span></label>
+    <label><input type="checkbox" id="optConfirm"> <span data-fi="Kysy &quot;lopullinen vastaus?&quot;">Ask "final answer?"</span></label>
+    <label><input type="checkbox" id="optTimer"> <span data-fi="30 sekunnin kello">30 second clock</span></label>
   </div>
   <p class="best" id="best"></p>
   <footer>
-    <p>Keyboard: A–D or 1–4 to answer, Enter to confirm, F 50:50, H audience, P phone, W walk away.</p>
-    <p>Photos from Wikipedia and Wikimedia Commons (CC BY-SA).</p>
+    <p data-fi="Näppäimet: A–D tai 1–4 vastaa, Enter vahvistaa, F 50:50, H yleisö, P puhelin, W luovuta.">Keyboard: A–D or 1–4 to answer, Enter to confirm, F 50:50, H audience, P phone, W walk away.</p>
+    <p data-fi="Kuvat Wikipediasta ja Wikimedia Commonsista (CC BY-SA).">Photos from Wikipedia and Wikimedia Commons (CC BY-SA).</p>
   </footer>
 </section>
 
@@ -40,11 +40,11 @@
     <div>
       <div class="top">
         <button class="life" id="l50" title="50:50 (F)">50:50</button>
-        <button class="life" id="laud" title="Ask the audience (H)">Audience</button>
-        <button class="life" id="lphone" title="Phone a friend (P)">Phone</button>
+        <button class="life" id="laud" title="Ask the audience (H)" data-fi="Yleisö">Audience</button>
+        <button class="life" id="lphone" title="Phone a friend (P)" data-fi="Puhelin">Phone</button>
         <span class="spacer"></span>
         <span class="timer" id="timer" hidden></span>
-        <button class="life" id="walk" title="Walk away (W)">Walk<span class="wide"> away</span></button>
+        <button class="life" id="walk" title="Walk away (W)" data-fi="Luovuta">Walk<span class="wide"> away</span></button>
       </div>
       <div class="prog"><i id="prog"></i></div>
       <div class="photo" id="photo" hidden><img id="pic" alt="Mystery photo"></div>
