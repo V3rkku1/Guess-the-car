@@ -2,7 +2,7 @@ import type { Category } from './cars';
 
 // Military mode: Finnish Defence Forces trivia in Finnish, same format as football.ts.
 const INSIGNIA = [
-  ['Sotamies', 'Korpraali', 'Alikersantti', 'Kersantti', 'Ylikersantti', 'Upseerikokelas'],
+  ['Sotamies', 'Korpraali', 'Aliupseerioppilas', 'Alikersantti', 'Kersantti', 'Ylikersantti', 'Upseerioppilas', 'Upseerikokelas'],
   ['Vänrikki', 'Luutnantti', 'Yliluutnantti', 'Kapteeni', 'Majuri', 'Everstiluutnantti', 'Eversti'],
   ['Vääpeli', 'Ylivääpeli', 'Sotilasmestari', 'Prikaatikenraali', 'Kenraalimajuri', 'Kenraaliluutnantti', 'Kenraali']];
 
@@ -31,7 +31,15 @@ export const MILITARY: Record<string, Category> = {
     'Mikä arvo tulee heti majurin jälkeen?|Everstiluutnantti|Eversti|Kapteeni|Prikaatikenraali',
     'Mikä arvo tulee heti everstin jälkeen?|Prikaatikenraali|Kenraalimajuri|Everstiluutnantti|Kenraali',
     'Mikä on alin kenraaliarvo?|Prikaatikenraali|Kenraalimajuri|Kenraaliluutnantti|Kenraali',
-    'Mikä näistä on varusmiesten korkein aliupseeriarvo?|Ylikersantti|Kersantti|Alikersantti|Korpraali',
+    'Mikä on korkein aliupseeriarvo, jonka varusmies voi saada?|Kersantti|Ylikersantti|Vääpeli|Ylivääpeli',
+    'Montako ruusuketta on luutnantin kauluslaatassa?|2|1|3|4',
+    'Montako ruusuketta on kapteenin kauluslaatassa?|3|2|4|1',
+    'Mikä on korpraalin arvomerkki maastopuvun rinnassa?|Yksi kulma|Kaksi kulmaa|Kolme kulmaa|Yksi vinoneliö',
+    'Mikä on alikersantin arvomerkki maastopuvun rinnassa?|Kaksi kulmaa|Yksi kulma|Kolme kulmaa|Kaksi vinoneliötä',
+    'Mikä on varusmieskersantin arvomerkki maastopuvun rinnassa?|Kolme kulmaa|Kaksi kulmaa|Kaksi vinoneliötä|Yksi ruusuke',
+    'Mikä varusmiesarvo on kaksi vinoneliötä maastopuvun rinnassa?|Upseerikokelas|Upseerioppilas|Kersantti|Vänrikki',
+    'Mikä varusmiesarvo on yksi vinoneliö maastopuvun rinnassa?|Upseerioppilas|Upseerikokelas|Alikersantti|Korpraali',
+    'Mikä on Ilmavoimien vastine sotamiehelle?|Lentosotamies|Matruusi|Ilmasotilas|Lentomies',
     'Mikä näistä arvoista on korkein?|Yliluutnantti|Luutnantti|Vänrikki|Ylikersantti',
     'Miten kutsutaan varusmiestä, joka palvelee reserviupseerikoulun jälkeen?|Upseerikokelas|Kadetti|Vänrikki|Alokas',
     'Minkä arvon reserviupseerikoulun käyneet yleensä saavat kotiutuessaan?|Vänrikki|Luutnantti|Kersantti|Kapteeni',
@@ -50,6 +58,10 @@ export const MILITARY: Record<string, Category> = {
     'Mikä on korkein aliupseeriarvo?|Sotilasmestari|Ylivääpeli|Vääpeli|Ylikersantti',
     'Mikä arvo tulee heti vääpelin jälkeen?|Ylivääpeli|Sotilasmestari|Ylikersantti|Kersantti',
     'Mikä eläin on kenraalien kauluslaatassa?|Leijona|Kotka|Karhu|Susi',
+    'Montako leijonaa on prikaatikenraalin kauluslaatassa?|1|2|3|4',
+    'Montako leijonaa on kenraalin kauluslaatassa?|4|3|2|1',
+    'Miten yliluutnantin kauluslaatta eroaa luutnantin kauluslaatasta?|Ruusukkeiden välissä on viiva|Siinä on kolme ruusuketta|Siinä on leijona|Ruusukkeet ovat isompia',
+    'Mikä on aliupseerioppilaan arvomerkki maastopuvun rinnassa?|Poikkiviiva merkin alareunassa|Yksi kulma|Yksi vinoneliö|Tyhjä merkki',
     'Mikä näistä kenraaliarvoista on korkein?|Kenraaliluutnantti|Kenraalimajuri|Prikaatikenraali|Eversti',
     'Kenelle annettiin Suomen marsalkan arvonimi vuonna 1942?|C. G. E. Mannerheim|Adolf Ehrnrooth|Aksel Airo|Erik Heinrichs']},
   Service: {code:'INTTI', title:'Varusmiespalvelus',
