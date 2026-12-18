@@ -15,6 +15,7 @@ export function photo(title: string) {
 }
 
 async function resolve(title: string): Promise<string | undefined> {
+  if (title.startsWith('https://')) return await loads(title) ? title : undefined; // a direct image URL
   const known = (await manifest)[title];
   if (known === null) return undefined; // checked at build time: no usable photo
   const src = known ? unpack(known) : await lookup(title);

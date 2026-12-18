@@ -3,6 +3,10 @@ import type { Category } from './cars';
 // Military mode: Finnish Defence Forces trivia in Finnish, same format as football.ts.
 export const MILITARY: Record<string, Category> = {
   Ranks: {code:'ARVO', title:'Sotilasarvot',
+  insignia:[
+    ['Sotamies', 'Korpraali', 'Alikersantti', 'Kersantti', 'Ylikersantti', 'Upseerikokelas'],
+    ['Vänrikki', 'Luutnantti', 'Yliluutnantti', 'Kapteeni', 'Majuri', 'Everstiluutnantti', 'Eversti'],
+    ['Vääpeli', 'Ylivääpeli', 'Sotilasmestari', 'Prikaatikenraali', 'Kenraalimajuri', 'Kenraaliluutnantti', 'Kenraali']],
   t1:[
     'Mikä on Maavoimien alin sotilasarvo?|Sotamies|Korpraali|Alikersantti|Vänrikki',
     'Miksi uutta varusmiestä kutsutaan alokasjakson aikana?|Alokas|Kokelas|Kadetti|Matruusi',

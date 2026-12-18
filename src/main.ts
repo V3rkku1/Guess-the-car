@@ -124,7 +124,7 @@ const lock = (on: boolean) => {
 const reveal = () => buttons().forEach(b => { if (text(b) === cur().a) b.classList.add('ok'); });
 const learn = () => {
   const t = cur().pic ?? cur().img;
-  return t ? `<p><a href="${wikiUrl(t)}" target="_blank" rel="noopener">Read about the ${t} on Wikipedia →</a></p>` : '';
+  return t && !t.startsWith('https://') ? `<p><a href="${wikiUrl(t)}" target="_blank" rel="noopener">Read about the ${t} on Wikipedia →</a></p>` : '';
 };
 
 function pick(btn: HTMLButtonElement) {

@@ -11,6 +11,7 @@ export interface Category {
   brands?: string[];
   pick?: string[];
   series?: string;
+  insignia?: string[][]; // rank picture questions: one group of rank names per difficulty, image "<rank> M05.svg"
   t1?: string[]; // easy trivia, only for trivia-only categories (no brands/pick/series)
   t2: string[];
   t3: string[];

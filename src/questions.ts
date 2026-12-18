@@ -53,13 +53,16 @@ export const brandsOf = (cat: string): Brand[] =>
 
 const trivia = (s: string): Question => { const [q, ...opts] = s.split('|'); return {q, a: opts[0], opts}; };
 const triviaOf = (cats: string[], d: Difficulty) => cats.flatMap(c => (CATS[c][`t${d}`] ?? []).map(trivia));
+// Rank insignia pictures (M/05 field uniform chest patches) from Wikipedia; distractors from the same group.
+const insigniaOf = (cat: string, d: Difficulty): Question[] => (CATS[cat].insignia?.[d - 1] ?? []).map((r, _, g) =>
+  ({q: 'Mikä sotilasarvo tämä on?', a: r, opts: [r, ...shuffle(g.filter(x => x !== r)).slice(0, 3)], pic: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(r)}_M05.svg?width=300`}));
 const triviaOnly = (cat: string) => cat !== 'All' && !CATS[cat].brands && !CATS[cat].pick && !CATS[cat].series;
 
 export const title = (cat: string) => cat === 'All' ? 'All cars' : CATS[cat].title ?? cat + ' cars';
 export const subtitle = (cat: string) => {
   const key = CATS[cat]?.series;
   if (key) { const l = SERIES[key].list; return `${new Set(l.map(c => c.name)).size} world champions · ${l[0].y}–${l.at(-1)!.y}`; }
-  if (triviaOnly(cat)) return `${([1, 2, 3] as const).reduce((n, d) => n + (CATS[cat][`t${d}`]?.length ?? 0), 0)} questions`;
+  if (triviaOnly(cat)) return `${([1, 2, 3] as const).reduce((n, d) => n + (CATS[cat][`t${d}`]?.length ?? 0) + (CATS[cat].insignia?.[d - 1]?.length ?? 0), 0)} questions`;
   const bs = brandsOf(cat), models = bs.reduce((n, b) => n + b.models.length, 0);
   return `${bs.length} brands · ${models} models${cat === 'All' ? ', mixed' : ''}`;
 };
@@ -93,7 +96,7 @@ function champPool(cat: string, d: Difficulty): Question[] {
 
 export function questionPool(cat: string, d: Difficulty): Question[] {
   if (CATS[cat]?.series) return champPool(cat, d);
-  if (triviaOnly(cat)) return triviaOf([cat], d);
+  if (triviaOnly(cat)) return [...triviaOf([cat], d), ...insigniaOf(cat, d)];
   const cats = cat === 'All' ? Object.keys(CATS).filter(k => !CATS[k].series && !triviaOnly(k)) : [cat];
   const brands = brandsOf(cat);
   const others = (b: Brand): Brand[] => { // distractor brands: same pool first, padded from all brands
