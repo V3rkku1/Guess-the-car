@@ -2,9 +2,15 @@ import type { Category } from './cars';
 
 // Military mode: Finnish Defence Forces trivia in Finnish, same format as football.ts.
 const INSIGNIA = [
-  ['Sotamies', 'Korpraali', 'Aliupseerioppilas', 'Alikersantti', 'Kersantti', 'Ylikersantti', 'Upseerioppilas', 'Upseerikokelas'],
-  ['Vänrikki', 'Luutnantti', 'Yliluutnantti', 'Kapteeni', 'Majuri', 'Everstiluutnantti', 'Eversti'],
-  ['Vääpeli', 'Ylivääpeli', 'Sotilasmestari', 'Prikaatikenraali', 'Kenraalimajuri', 'Kenraaliluutnantti', 'Kenraali']];
+  ['Sotamies', 'Korpraali', 'Aliupseerioppilas', 'Alikersantti', 'Kersantti', 'Ylikersantti', 'Upseerioppilas', 'Upseerikokelas',
+    // collar tabs (kauluslaatat)
+    'Sotamies=Sotamies kauluslaatta.svg', 'Korpraali=Korpraali kauluslaatta.svg', 'Alikersantti=Alikersantti varusmies kauluslaatta.svg',
+    'Kersantti=Kersantti varusmies kauluslaatta.svg', 'Upseerioppilas=Upseerioppilas kauluslaatta.svg', 'Upseerikokelas=Upseerikokelas kauluslaatta.svg'],
+  ['Vänrikki', 'Luutnantti', 'Yliluutnantti', 'Kapteeni', 'Majuri', 'Everstiluutnantti', 'Eversti',
+    'Vänrikki=Vänrikki kauluslaatta.svg', 'Luutnantti=Luutnantti kauluslaatta.svg', 'Yliluutnantti=Yliluutnantti kauluslaatta.svg', 'Kapteeni=Kapteeni kauluslaatta.svg'],
+  ['Vääpeli', 'Ylivääpeli', 'Sotilasmestari', 'Prikaatikenraali', 'Kenraalimajuri', 'Kenraaliluutnantti', 'Kenraali',
+    'Majuri=Majuri kauluslaatta.svg', 'Everstiluutnantti=FIN-everstiluutnantti.svg', 'Eversti=FIN-eversti.svg', 'Prikaatikenraali=Prikaatikenraali kauluslaatta.svg',
+    'Kenraalimajuri=Kenraalimajuri kauluslaatta.svg', 'Kenraaliluutnantti=Kenraaliluutnantti kauluslaatta.svg', 'Kenraali=Kenraali kauluslaatta.svg']];
 
 export const MILITARY: Record<string, Category> = {
   Insignia: {code:'KUVA', title:'Arvomerkit kuvina', insignia: INSIGNIA, t2:[], t3:[]}, // picture questions only

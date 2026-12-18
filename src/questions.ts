@@ -53,9 +53,12 @@ export const brandsOf = (cat: string): Brand[] =>
 
 const trivia = (s: string): Question => { const [q, ...opts] = s.split('|'); return {q, a: opts[0], opts}; };
 const triviaOf = (cats: string[], d: Difficulty) => cats.flatMap(c => (CATS[c][`t${d}`] ?? []).map(trivia));
-// Rank insignia pictures (M/05 field uniform chest patches) from Wikipedia; distractors from the same group.
-const insigniaOf = (cat: string, d: Difficulty): Question[] => (CATS[cat].insignia?.[d - 1] ?? []).map((r, _, g) =>
-  ({q: 'Mikä sotilasarvo tämä on?', a: r, opts: [r, ...shuffle(g.filter(x => x !== r)).slice(0, 3)], pic: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(r)}_M05.svg?width=300`}));
+// Rank insignia pictures (M/05 chest patches, collar tabs) from Wikipedia; distractors from the same group.
+const insigniaOf = (cat: string, d: Difficulty): Question[] => {
+  const g = (CATS[cat].insignia?.[d - 1] ?? []).map(x => x.split('=')), ranks = [...new Set(g.map(([r]) => r))];
+  return g.map(([r, file = `${r} M05.svg`]) => ({q: 'Mikä sotilasarvo tämä on?', a: r, opts: [r, ...shuffle(ranks.filter(x => x !== r)).slice(0, 3)],
+    pic: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replace(/ /g, '_'))}?width=300`}));
+};
 const triviaOnly = (cat: string) => cat !== 'All' && !CATS[cat].brands && !CATS[cat].pick && !CATS[cat].series;
 
 export const title = (cat: string) => cat === 'All' ? 'All cars' : CATS[cat].title ?? cat + ' cars';
