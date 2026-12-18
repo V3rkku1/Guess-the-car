@@ -1,12 +1,15 @@
 import type { Category } from './cars';
 
 // Military mode: Finnish Defence Forces trivia in Finnish, same format as football.ts.
+const INSIGNIA = [
+  ['Sotamies', 'Korpraali', 'Alikersantti', 'Kersantti', 'Ylikersantti', 'Upseerikokelas'],
+  ['Vänrikki', 'Luutnantti', 'Yliluutnantti', 'Kapteeni', 'Majuri', 'Everstiluutnantti', 'Eversti'],
+  ['Vääpeli', 'Ylivääpeli', 'Sotilasmestari', 'Prikaatikenraali', 'Kenraalimajuri', 'Kenraaliluutnantti', 'Kenraali']];
+
 export const MILITARY: Record<string, Category> = {
+  Insignia: {code:'KUVA', title:'Arvomerkit kuvina', insignia: INSIGNIA, t2:[], t3:[]}, // picture questions only
   Ranks: {code:'ARVO', title:'Sotilasarvot',
-  insignia:[
-    ['Sotamies', 'Korpraali', 'Alikersantti', 'Kersantti', 'Ylikersantti', 'Upseerikokelas'],
-    ['Vänrikki', 'Luutnantti', 'Yliluutnantti', 'Kapteeni', 'Majuri', 'Everstiluutnantti', 'Eversti'],
-    ['Vääpeli', 'Ylivääpeli', 'Sotilasmestari', 'Prikaatikenraali', 'Kenraalimajuri', 'Kenraaliluutnantti', 'Kenraali']],
+  insignia: INSIGNIA,
   t1:[
     'Mikä on Maavoimien alin sotilasarvo?|Sotamies|Korpraali|Alikersantti|Vänrikki',
     'Miksi uutta varusmiestä kutsutaan alokasjakson aikana?|Alokas|Kokelas|Kadetti|Matruusi',
