@@ -1,6 +1,7 @@
 import './style.css';
 import { CATS } from './data/cars';
 import { FOOTBALL } from './data/football';
+import { MILITARY } from './data/military';
 import { questionPool, subtitle, title, type Difficulty, type Question } from './questions';
 import { photo, wikiUrl } from './photos';
 import { SFX } from './sound';
@@ -30,8 +31,9 @@ for (const k of ['sound', 'confirm', 'timer'] as (keyof Options)[]) {
   el.onchange = () => { OPT[k] = el.checked; save('carOpts', OPT); };
 }
 
-let football = load('carMode', false);
-$('mode').onclick = () => { football = !football; save('carMode', football); show('menu'); };
+const MODES = [['Cars', 'car people', null], ['Football', 'football fans', FOOTBALL], ['Military', 'future conscripts', MILITARY]] as const;
+let mode = Number(load('carMode', 0)) % MODES.length; // older saves hold a boolean: true = football
+$('mode').onclick = () => { mode = (mode + 1) % MODES.length; save('carMode', mode); show('menu'); };
 
 const safeAmount = () => { const i = [...SAFE].reverse().find(i => i < S.level); return i === undefined ? 0 : PRIZES[i]; };
 
@@ -236,14 +238,15 @@ function show(id: 'menu' | 'play') {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
   $('mode').hidden = id !== 'menu';
   if (id !== 'menu') return;
-  $('mode').textContent = football ? 'Cars' : 'Football';
-  $('sub').textContent = football ? 'A millionaire-style quiz for football fans' : 'A millionaire-style quiz for car people';
+  const [name, who, extra] = MODES[mode];
+  $('mode').textContent = MODES[(mode + 1) % MODES.length][0];
+  $('sub').textContent = `A millionaire-style quiz for ${who}`;
   const all = Object.values(STATS);
   const best = Math.max(load('carBest', 0), ...all.map(s => s.best));
   const played = all.reduce((n, s) => n + s.played, 0);
   $('best').textContent = played ? `Best win ${euro(best)} · ${played} games played` : '';
-  const keys = Object.keys(CATS).filter(k => !(k in FOOTBALL));
-  const groups: [string, string[]][] = football ? [['Football', Object.keys(FOOTBALL)]] : [
+  const keys = Object.keys(CATS).filter(k => !(k in FOOTBALL) && !(k in MILITARY));
+  const groups: [string, string[]][] = extra ? [[name, Object.keys(extra)]] : [
     ['Mixed', ['All', ...keys.filter(k => CATS[k].pick)]],
     ['Trivia', keys.filter(k => !CATS[k].brands && !CATS[k].pick && !CATS[k].series)],
     ['By country', keys.filter(k => CATS[k].brands)],

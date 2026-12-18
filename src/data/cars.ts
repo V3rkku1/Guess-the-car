@@ -2,6 +2,7 @@
 // pick: reuse brands from other categories. series: a championship from series.ts.
 // Trivia: "question|correct|wrong|wrong|wrong", t2 = medium, t3 = hard.
 import { FOOTBALL } from './football';
+import { MILITARY } from './military';
 
 export interface Category {
   code: string; // short badge shown on the menu, like a number plate
@@ -591,5 +592,6 @@ export const CATS: Record<string, Category> = {
     'In which country was the Yugo built?|Yugoslavia|Poland|Czechoslovakia|Hungary',
     'Proton is the national car brand of which country?|Malaysia|Indonesia|Thailand|Philippines',
     'Which Croatian company makes the Nevera hypercar?|Rimac|Togg|Spyker|Tatra']},
-  ...FOOTBALL
+  ...FOOTBALL,
+  ...MILITARY
 };
