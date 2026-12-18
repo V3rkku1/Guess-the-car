@@ -31,7 +31,7 @@ for (const k of ['sound', 'confirm', 'timer'] as (keyof Options)[]) {
   el.onchange = () => { OPT[k] = el.checked; save('carOpts', OPT); };
 }
 
-const MODES = [['Cars', 'car people', null], ['Football', 'football fans', FOOTBALL], ['Military', 'future conscripts', MILITARY]] as const;
+const MODES = [['Cars', 'A millionaire-style quiz for car people', null], ['Football', 'A millionaire-style quiz for football fans', FOOTBALL], ['Military', 'Miljonäärivisa tuleville varusmiehille', MILITARY]] as const;
 let mode = Number(load('carMode', 0)) % MODES.length; // older saves hold a boolean: true = football
 $('mode').onclick = () => { mode = (mode + 1) % MODES.length; save('carMode', mode); show('menu'); };
 
@@ -238,9 +238,9 @@ function show(id: 'menu' | 'play') {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
   $('mode').hidden = id !== 'menu';
   if (id !== 'menu') return;
-  const [name, who, extra] = MODES[mode];
+  const [name, sub, extra] = MODES[mode];
   $('mode').textContent = MODES[(mode + 1) % MODES.length][0];
-  $('sub').textContent = `A millionaire-style quiz for ${who}`;
+  $('sub').textContent = sub;
   const all = Object.values(STATS);
   const best = Math.max(load('carBest', 0), ...all.map(s => s.best));
   const played = all.reduce((n, s) => n + s.played, 0);
