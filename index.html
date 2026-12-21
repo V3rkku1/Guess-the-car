@@ -7,25 +7,25 @@
 <meta name="description" content="A millionaire-style quiz about cars, Formula 1, rally and MotoGP.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x2='1' y2='1'><stop stop-color='%23ffd54a'/><stop offset='1' stop-color='%23ff7a45'/></linearGradient></defs><rect width='32' height='32' rx='9' fill='url(%23g)'/><text x='16' y='23' font-size='19' font-family='Arial' font-weight='900' text-anchor='middle' fill='%2314121f'>?</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23e30613'/><text x='16' y='24' font-size='22' font-family='Arial' font-weight='900' text-anchor='middle' fill='white'>?</text></svg>">
 <script type="module" src="/src/main.ts"></script>
 </head>
 <body>
-<header class="masthead">
-  <a class="mark" href="./"><span class="logo" aria-hidden="true">?</span>Guess <b>the</b> Car</a>
+<header class="top-band"><div class="masthead">
+  <a class="mark" href="./">Guess <b>the</b> Car</a>
   <p class="tag" id="sub"></p>
   <button class="life mode" id="mode" title="Back to game selection"></button>
-</header>
+</div></header>
 
 <main>
 <section class="screen on" id="home">
   <h2 class="hello">Pick a game</h2>
   <div class="games" id="games">
-    <button class="game-card" data-mode="0" style="--c:#ffd400"><span class="gicon">🏎️</span><span class="gname">Cars</span><span class="gmeta">Brands, models, F1, rally and MotoGP. 15 questions to a million.</span><span class="gtag">Quiz · 1 player</span></button>
-    <button class="game-card" data-mode="1" style="--c:#12a150"><span class="gicon">⚽</span><span class="gname">Football</span><span class="gmeta">Clubs, players, World Cups and Euros.</span><span class="gtag">Quiz · 1 player</span></button>
-    <button class="game-card" data-mode="2" style="--c:#7d8f4e"><span class="gicon">🪖</span><span class="gname">Military</span><span class="gmeta">Miljonäärivisa tuleville varusmiehille. Suomeksi.</span><span class="gtag">Visa · 1 pelaaja</span></button>
-    <button class="game-card" data-mode="price" style="--c:#3a7bfd"><span class="gicon">🛒</span><span class="gname">Guess the price</span><span class="gmeta">Real Verkkokauppa.com prices. Closest guess wins the most points.</span><span class="gtag">Online lobbies · 1–8 players</span></button>
+    <button class="game-card" data-mode="0" style="--c:#e30613"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Porsche_911_No_1000000%2C_70_Years_Porsche_Sports_Car%2C_Berlin_%281X7A3888%29.jpg/960px-Porsche_911_No_1000000%2C_70_Years_Porsche_Sports_Car%2C_Berlin_%281X7A3888%29.jpg" alt=""><span class="gname">Cars</span><span class="gmeta">Brands, models, F1, rally and MotoGP. 15 questions to a million.</span><span class="gtag">Quiz, 1 player</span></button>
+    <button class="game-card" data-mode="1" style="--c:#0a7d3b"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Adidas_Trionda_ball.jpg/960px-Adidas_Trionda_ball.jpg" alt=""><span class="gname">Football</span><span class="gmeta">Clubs, players, World Cups and Euros.</span><span class="gtag">Quiz, 1 player</span></button>
+    <button class="game-card" data-mode="2" style="--c:#4b5320"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Pansarterr%C3%A4ngbil_360_Revinge_2015-7.jpg/960px-Pansarterr%C3%A4ngbil_360_Revinge_2015-7.jpg" alt=""><span class="gname">Military</span><span class="gmeta">Miljonäärivisa tuleville varusmiehille. Suomeksi.</span><span class="gtag">Visa, 1 pelaaja</span></button>
+    <button class="game-card" data-mode="price" style="--c:#141414"><img src="https://static.verkcdn.com/kuvastin/w:576/h:576/rt:fit/q:80/sh:0.5/t:1/plain/images/33/2_1013444-6000x4000.jpg" alt="" class="white"><span class="gname">Guess the price</span><span class="gmeta">Real Verkkokauppa.com prices. Play online with friends.</span><span class="gtag">Online, 1 to 8 players</span></button>
   </div>
 </section>
 

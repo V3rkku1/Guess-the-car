@@ -250,7 +250,7 @@ function show(id: 'home' | 'menu' | 'play' | 'price') {
   $('mode').hidden = id === 'home' || id === 'play';
   $('mode').textContent = id === 'menu' ? L('Home', 'Koti') : 'Home';
   document.documentElement.lang = id === 'menu' ? L('en', 'fi') : 'en';
-  if (id === 'home' || id === 'price') $('sub').textContent = id === 'price' ? 'Guess the price' : 'Quiz & party games';
+  if (id === 'home' || id === 'price') $('sub').textContent = id === 'price' ? 'Guess the price' : 'Quiz and party games';
   if (id !== 'menu') return;
   const [name, sub, extra] = MODES[mode];
   document.querySelectorAll<HTMLElement>('[data-fi]').forEach(e => { e.dataset.en ??= e.innerHTML; e.innerHTML = L(e.dataset.en, e.dataset.fi!); });
