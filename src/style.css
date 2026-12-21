@@ -188,7 +188,7 @@ label.hint { display: block; font-weight: 500; color: var(--ink); margin-bottom:
   .ladder { display: none; }
   .answers { grid-template-columns: 1fr; }
   .photo { height: auto; aspect-ratio: 16 / 10; }
-  .game-card img { aspect-ratio: 16 / 9; }
+  .game-card img, .gart { aspect-ratio: 16 / 9; }
   .ans { min-height: 60px; font-size: 1.05rem; }
   .pprod { grid-template-columns: 1fr; gap: 14px; }
   .pimg { aspect-ratio: 16 / 10; }
@@ -205,3 +205,10 @@ small.cheat { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--red); 
 select.pin { cursor: pointer; min-width: 14em; }
 .olobby .hint { margin-top: 14px; }
 .photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.gart { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; margin-bottom: 14px; background: var(--panel); color: var(--acc); font-size: 5rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.rchip { padding: 3px 10px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font-size: .88rem; }
+.rchip.rare::after { content: ' ★'; }
+.rchip.got { color: var(--ink); border-color: var(--muted); }
+.rchip.mine { background: var(--panel); font-weight: 600; }
+.rchip.gem { background: var(--acc); border-color: var(--acc); color: var(--on-acc); font-weight: 700; }

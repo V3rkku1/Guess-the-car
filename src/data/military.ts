@@ -1,14 +1,15 @@
 import type { Category } from './cars';
 
 // Military mode: Finnish Defence Forces trivia in Finnish, same format as football.ts.
+// Easy = miehistö, every aliupseeri and the cadet ranks; medium = upseerit; hard = kenraalit and rarer badges.
 const INSIGNIA = [
-  ['Sotamies', 'Korpraali', 'Aliupseerioppilas', 'Alikersantti', 'Kersantti', 'Ylikersantti', 'Upseerioppilas', 'Upseerikokelas',
+  ['Sotamies', 'Korpraali', 'Aliupseerioppilas', 'Alikersantti', 'Kersantti', 'Ylikersantti', 'Vääpeli', 'Ylivääpeli', 'Sotilasmestari', 'Upseerioppilas', 'Upseerikokelas',
     // collar tabs (kauluslaatat)
     'Sotamies=Sotamies kauluslaatta.svg', 'Korpraali=Korpraali kauluslaatta.svg', 'Alikersantti=Alikersantti varusmies kauluslaatta.svg',
     'Kersantti=Kersantti varusmies kauluslaatta.svg', 'Upseerioppilas=Upseerioppilas kauluslaatta.svg', 'Upseerikokelas=Upseerikokelas kauluslaatta.svg'],
   ['Vänrikki', 'Luutnantti', 'Yliluutnantti', 'Kapteeni', 'Majuri', 'Everstiluutnantti', 'Eversti',
     'Vänrikki=Vänrikki kauluslaatta.svg', 'Luutnantti=Luutnantti kauluslaatta.svg', 'Yliluutnantti=Yliluutnantti kauluslaatta.svg', 'Kapteeni=Kapteeni kauluslaatta.svg'],
-  ['Vääpeli', 'Ylivääpeli', 'Sotilasmestari', 'Prikaatikenraali', 'Kenraalimajuri', 'Kenraaliluutnantti', 'Kenraali',
+  ['Prikaatikenraali', 'Kenraalimajuri', 'Kenraaliluutnantti', 'Kenraali',
     'Majuri=Majuri kauluslaatta.svg', 'Everstiluutnantti=FIN-everstiluutnantti.svg', 'Eversti=FIN-eversti.svg', 'Prikaatikenraali=Prikaatikenraali kauluslaatta.svg',
     'Kenraalimajuri=Kenraalimajuri kauluslaatta.svg', 'Kenraaliluutnantti=Kenraaliluutnantti kauluslaatta.svg', 'Kenraali=Kenraali kauluslaatta.svg']];
 

@@ -30,7 +30,7 @@ console.assert(points(10, 10) === 100 && points(15, 10) === 0 && points(11, 10) 
 export const parseGuess = (s: string) => { const n = parseFloat(s.replace(',', '.').replace(/[^\d.]/g, '')); return isFinite(n) ? n : null; };
 
 // left = switched tab or window during this question, away = how often this game (the cheater detector).
-export interface Player { key?: string; name: string; score: number; guess?: number | null; pick?: number | null; at?: number; pts?: number; best?: boolean; done?: boolean; left?: boolean; away?: number }
+export interface Player { key?: string; name: string; score: number; guess?: number | null; pick?: number | null; at?: number; pts?: number; best?: boolean; done?: boolean; left?: boolean; away?: number; words?: number[]; count?: number }
 export const flag = (p: Player, round = false) => round ? (p.left ? ' <small class="cheat">left the page</small>' : '')
   : p.away ? ` <small class="cheat">left the page ${Number(p.away)}×</small>` : '';
 export function scoreRound(ps: Player[], price: number) {

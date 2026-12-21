@@ -22,7 +22,8 @@ const CURATED: Brand[] = Object.entries(CATS).flatMap(([cat, c]) => (c.brands ??
 // The imported list adds models to known brands and adds new brands. An imported name never knocks out a
 // hand-picked one: it is skipped if any curated model has that name, or if it names another brand
 // ("Maybach S-class" under Mercedes-Benz would make the brand question ambiguous).
-const curatedNames = new Set(CURATED.flatMap(b => b.models.map(m => m.toLowerCase())));
+export const curatedBrands = new Set(CURATED.map(b => b.brand)); // before the imported list adds brands below
+export const curatedNames = new Set(CURATED.flatMap(b => b.models.map(m => m.toLowerCase())));
 const allBrands = [...new Set([...CURATED.map(b => b.brand), ...Object.keys(IMPORTED)])];
 const brandWords = new RegExp(`\\b(${allBrands.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'gi');
 const namesOtherBrand = (m: string, own: string) => [...m.matchAll(brandWords)].some(x => x[0].toLowerCase() !== own.toLowerCase());

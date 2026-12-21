@@ -2,33 +2,34 @@ import type { DataConnection, Peer } from 'peerjs';
 import { board, countUp, el, esc, flag, head, parseGuess, pickProducts, priceSetup, revealHtml, scoreRound, type Player, type Product } from './price';
 import { photo } from './photos';
 import { drawQuestion, title, type Difficulty } from './questions';
+import { PROMPTS, match } from './rare';
 import { SFX } from './sound';
 import { load, save } from './storage';
 import { $, rnd } from './util';
 
 // Online lobbies over WebRTC with PeerJS's free public server; the host's browser runs the game and sends
-// everyone the state. One engine for Guess the price and the quizzes. Skipped: own backend, accounts,
+// everyone the state. One engine for Guess the price, the quizzes and Rare finds. Skipped: own backend, accounts,
 // reconnecting after a dropped connection.
 // shortcut: public PeerJS server + its free TURN relay, fine for casual play; host our own if it gets unreliable.
 type Phase = 'lobby' | 'ask' | 'reveal';
-type Kind = 'price' | 'quiz';
+type Kind = 'price' | 'quiz' | 'rare';
 interface Quiz { q: string; opts: string[]; src?: string; a?: number }
 interface State { kind: Kind; cat: string; name: string; code: string; phase: Phase; round: number; rounds: number; timer: number; left: number | null;
-  product: [number, string, number?, string?] | null; quiz: Quiz | null; players: Player[] }
+  product: [number, string, number?, string?] | null; quiz: Quiz | null; rare: {p: number; gem?: number} | null; players: Player[] }
 
 const PREFIX = 'guess-the-car-price-';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
-let peer: Peer | null = null, me = '', shown = '', seenPlayers = 0, last: State | null = null, myPick = -1;
+let peer: Peer | null = null, me = '', shown = '', seenPlayers = 0, last: State | null = null, myPick = -1, myWords: number[] = [];
 // Which setup screen we came from: Guess the price, or a quiz mode with its categories.
 let kind: Kind = 'price', quizOf = {mode: 0, cats: ['All'], name: 'Cars'};
 // Host only.
-let isHost = false, players: Player[] = [], items: Product[] = [], used = new Set<string>(), answer = 0, loading = false;
+let isHost = false, players: Player[] = [], items: Product[] = [], used = new Set<string>(), answer = 0, loading = false; // answer = right option, or the gem in Rare finds
 let st: Omit<State, 'players'>, tick: ReturnType<typeof setInterval> | undefined;
 const conns = new Map<string, DataConnection>();
 
 export function leaveOnline() { clearInterval(tick); peer?.destroy(); peer = null; conns.clear(); isHost = false; shown = ''; seenPlayers = 0; last = null; }
-const fail = (msg: string) => { if (peer) kind === 'quiz' ? quizSetup(quizOf.mode, quizOf.cats, quizOf.name, msg) : priceSetup(msg); };
-const joinUrl = (code: string) => `${location.origin}${location.pathname}?join=${code}&g=${kind === 'price' ? 'price' : quizOf.mode}`;
+const fail = (msg: string) => { if (peer) kind === 'quiz' ? quizSetup(quizOf.mode, quizOf.cats, quizOf.name, msg) : kind === 'rare' ? rareSetup(msg) : priceSetup(msg); };
+const joinUrl = (code: string) => `${location.origin}${location.pathname}?join=${code}&g=${kind === 'quiz' ? quizOf.mode : kind}`;
 
 export function quizSetup(mode: number, cats: string[], name: string, error = '') {
   leaveOnline();
@@ -37,6 +38,14 @@ export function quizSetup(mode: number, cats: string[], name: string, error = ''
     <p class="intro">Everyone gets the same questions on their own phone. A right answer scores 100 points and the fastest right answer 50 more.</p></div></div>
     <div class="pmode" id="online"></div>`;
   onlineSetup(error, 'quiz');
+}
+
+export function rareSetup(error = '') {
+  leaveOnline();
+  el().innerHTML = `<div class="phero"><div><h2 class="hello">Rare finds</h2>
+    <p class="intro">Name as many answers as you can before the time runs out. Well-known answers score 10, rare ones 30, and one hidden gem per round 100. An answer nobody else found scores double.</p></div></div>
+    <div class="pmode" id="online"></div>`;
+  onlineSetup(error, 'rare');
 }
 
 export function onlineSetup(error: string, k: Kind = 'price') {
@@ -72,8 +81,10 @@ async function host(name: string) {
     isHost = true; me = 'host';
     players = [{key: 'host', name, score: 0}];
     const cat = quizOf.cats[0];
-    st = kind === 'price' ? {kind, cat: '', name: 'Guess the price', code, phase: 'lobby', round: 0, rounds: 10, timer: 0, left: null, product: null, quiz: null}
-      : {kind, cat, name: catName(cat), code, phase: 'lobby', round: 0, rounds: 15, timer: 0, left: null, product: null, quiz: null};
+    const base = {kind, code, phase: 'lobby' as Phase, round: 0, left: null, product: null, quiz: null, rare: null};
+    st = kind === 'price' ? {...base, cat: '', name: 'Guess the price', rounds: 10, timer: 0}
+      : kind === 'rare' ? {...base, cat: '', name: 'Rare finds', rounds: 5, timer: 60}
+      : {...base, cat, name: catName(cat), rounds: 15, timer: 0};
     sync();
   });
   peer.on('connection', c => {
@@ -94,10 +105,16 @@ function onMessage(key: string, d: Record<string, unknown>, c?: DataConnection) 
   }
   if (!p || st.phase !== 'ask') return;
   if (d.t === 'away' && !p.done && !p.left) { p.left = true; p.away = (p.away ?? 0) + 1; return sync(); }
-  if (p.done || (d.t !== 'guess' && d.t !== 'pick')) return;
+  if (p.done) return;
+  if (d.t === 'word' && st.rare) { // Rare finds: the host checks every answer itself
+    const i = match(PROMPTS[st.rare.p], String(d.v).slice(0, 60));
+    if (i >= 0 && !p.words!.includes(i)) { p.words!.push(i); sync(); }
+    return;
+  }
+  if (d.t !== 'guess' && d.t !== 'pick' && d.t !== 'done') return;
   const v = Number(d.v);
   if (d.t === 'guess') p.guess = isFinite(v) && v >= 0 && v < 1e7 ? v : null;
-  else { p.pick = Number.isInteger(v) && v >= 0 && v < 4 ? v : null; p.at = performance.now(); }
+  else if (d.t === 'pick') { p.pick = Number.isInteger(v) && v >= 0 && v < 4 ? v : null; p.at = performance.now(); }
   p.done = true;
   if (!allDone()) sync();
 }
@@ -119,9 +136,15 @@ async function ask() {
       if (!isHost) return; // left while loading
       answer = q.opts.indexOf(q.a);
       st.quiz = {q: q.q, opts: q.opts, src: pic};
+    } else if (st.kind === 'rare') {
+      const free = PROMPTS.map((_, i) => i).filter(i => !used.has('r' + i)), i = free.length ? free[rnd(free.length)] : rnd(PROMPTS.length);
+      used.add('r' + i);
+      const rare = PROMPTS[i].answers.map((a, j) => a.rare ? j : -1).filter(j => j >= 0);
+      answer = rare.length ? rare[rnd(rare.length)] : rnd(PROMPTS[i].answers.length);
+      st.rare = {p: i};
     } else st.product = [items[st.round][0], items[st.round][1]];
   } finally { loading = false; }
-  players.forEach(p => { p.guess = p.pick = null; p.done = p.best = p.left = false; p.pts = 0; });
+  players.forEach(p => { p.guess = p.pick = null; p.done = p.best = p.left = false; p.pts = 0; p.words = []; });
   Object.assign(st, {phase: 'ask', left: st.timer || null}); sync();
   clearInterval(tick);
   if (st.timer) tick = setInterval(() => { if (--st.left! <= 0) reveal(); else sync(); }, 1000);
@@ -129,6 +152,18 @@ async function ask() {
 function reveal() {
   clearInterval(tick); st.left = null; st.phase = 'reveal';
   if (st.kind === 'price') { st.product = items[st.round]; scoreRound(players, items[st.round][2]); return sync(); }
+  if (st.kind === 'rare') {
+    st.rare!.gem = answer;
+    const ans = PROMPTS[st.rare!.p].answers, n = new Map<number, number>();
+    players.forEach(p => p.words!.forEach(i => n.set(i, (n.get(i) ?? 0) + 1)));
+    for (const p of players) {
+      p.pts = p.words!.reduce((t, i) => t + ((ans[i].rare ? 30 : 10) + (i === answer ? 100 : 0)) * (players.length > 1 && n.get(i) === 1 ? 2 : 1), 0);
+      p.score += p.pts;
+    }
+    const top = Math.max(...players.map(p => p.pts!));
+    players.forEach(p => p.best = top > 0 && p.pts === top);
+    return sync();
+  }
   st.quiz!.a = answer;
   const right = players.filter(p => p.pick === answer), first = Math.min(...right.map(p => p.at!));
   for (const p of players) { p.best = p.pick === answer && p.at === first; p.pts = p.pick === answer ? 100 + (p.best ? 50 : 0) : 0; p.score += p.pts; }
@@ -137,7 +172,7 @@ function reveal() {
 
 function sync() {
   // Guesses and picks stay secret until the reveal.
-  const s: State = {...st, players: players.map(p => st.phase === 'ask' ? {key: p.key, name: p.name, score: p.score, done: p.done, left: p.left, away: p.away} : (({at: _, ...rest}) => rest)(p))};
+  const s: State = {...st, players: players.map(p => st.phase === 'ask' ? {key: p.key, name: p.name, score: p.score, done: p.done, left: p.left, away: p.away, count: p.words?.length} : (({at: _, ...rest}) => rest)(p))};
   for (const c of conns.values()) if (c.open) c.send({t: 'state', s});
   render(s);
 }
@@ -162,7 +197,7 @@ const away = () => { if (peer && last?.phase === 'ask' && !last.players.find(p =
 document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
 addEventListener('blur', away);
 
-const playerList = (s: State) => `<ul class="pboard">${s.players.map(p => `<li><span>${esc(p.name)}${p.key === 'host' ? ' <small>host</small>' : ''}${p.key === me ? ' <small>you</small>' : ''}${flag(p, true)}</span><b>${s.phase === 'ask' ? (p.done ? 'Locked in' : 'Thinking…') : ''}</b></li>`).join('')}</ul>`;
+const playerList = (s: State) => `<ul class="pboard">${s.players.map(p => `<li><span>${esc(p.name)}${p.key === 'host' ? ' <small>host</small>' : ''}${p.key === me ? ' <small>you</small>' : ''}${flag(p, true)}</span><b>${s.phase !== 'ask' ? '' : s.kind === 'rare' ? `${Number(p.count)} found${p.done ? ', done' : ''}` : p.done ? 'Locked in' : 'Thinking…'}</b></li>`).join('')}</ul>`;
 const bar = (s: State) => `<span>Code <b>${esc(s.code)}</b></span><span>${s.players.length} playing</span>${s.left !== null ? `<span class="timer${Number(s.left) <= 5 ? ' low' : ''}">${Number(s.left)}</span>` : ''}`;
 // Photos come from the host: only Wikipedia's own image hosts are shown.
 const safeSrc = (u?: string) => u && /^https:\/\/(upload\.wikimedia\.org|en\.wikipedia\.org)\//.test(u) ? u : '';
@@ -179,6 +214,22 @@ function quizHtml(s: State, mine?: Player) {
       ${s.round + 1 === of ? `<h3 class="group">Final scores</h3>${board(s.players, true)}` : board(s.players)}` : ''}`;
 }
 
+function rareHtml(s: State, mine?: Player) {
+  const pr = PROMPTS[Number(s.rare!.p)], of = Number(s.rounds), done = s.phase === 'reveal';
+  if (!pr) return '<p class="perror">This lobby runs a different version of the game. Reload the page.</p>';
+  const chip = (i: number, cls = '') => `<span class="rchip${pr.answers[i].rare ? ' rare' : ''}${cls}">${esc(pr.answers[i].name)}</span>`;
+  const head = `<div class="prog"><i style="width:${(s.round + Number(done)) / of * 100}%"></i></div><p class="qlabel">Round ${s.round + 1} of ${of}</p><h2 class="q">${esc(pr.text)}</h2>`;
+  if (!done) return head + (mine?.done ? '<p class="hint">Done. Waiting for the others…</p>' : `<form id="rform" class="row"><input class="pin" id="rword" autocomplete="off" autocapitalize="words" placeholder="Type an answer" aria-label="Your answer"><button class="big">Add</button></form>`)
+    + `<p class="hint" id="rmsg" aria-live="polite">${myWords.length ? '' : 'Rare answers are marked with a star.'}</p><div class="chips" id="rfound">${myWords.map(i => chip(i, ' got')).join('')}</div>`;
+  const gem = Number(s.rare!.gem), by = (i: number) => s.players.filter(p => p.words?.includes(i));
+  const order = pr.answers.map((_, i) => i).sort((a, b) => Number(b === gem) - Number(a === gem) || by(b).length - by(a).length);
+  return head + `<ol class="presults">${[...s.players].sort((x, y) => (y.pts ?? 0) - (x.pts ?? 0)).map(p => `<li class="${p.best ? 'win' : ''}"><span>${esc(p.name)}${flag(p, true)}</span>
+      <span>${p.words?.length ?? 0} found${p.words?.includes(gem) ? ' <small>found the gem</small>' : ''}</span><b>+${Number(p.pts)}</b></li>`).join('')}</ol>
+    <h3 class="group">All ${pr.answers.length} answers · the gem was ${esc(pr.answers[gem]?.name)}</h3>
+    <div class="chips">${order.map(i => chip(i, (i === gem ? ' gem' : '') + (by(i).length ? ' got' : '') + (mine?.words?.includes(i) ? ' mine' : ''))).join('')}</div>
+    ${s.round + 1 === of ? `<h3 class="group">Final scores</h3>${board(s.players, true)}` : board(s.players)}`;
+}
+
 function render(s: State) {
   last = s;
   const mine = s.players.find(p => p.key === me);
@@ -192,22 +243,22 @@ function render(s: State) {
     if (s.left !== null && s.left <= 5) SFX.tick();
     return void (document.getElementById('obar') && ($('obar').innerHTML = bar(s)));
   }
-  if (s.phase === 'ask' && !shown.startsWith(`ask|${s.round}|`)) myPick = -1; // a new question
+  if (s.phase === 'ask' && !shown.startsWith(`ask|${s.round}|`)) { myPick = -1; myWords = []; } // a new question
   shown = key;
-  const of = Number(s.rounds), price = s.kind === 'price';
+  const of = Number(s.rounds), price = s.kind === 'price', unit = {price: 'products', quiz: 'questions', rare: 'rounds'}[s.kind];
   const leave = `<button class="big alt" id="oleave">Leave</button>`;
   const hostBtn = (id: string, text: string) => isHost ? `<button class="big" id="${id}">${text}</button>` : '';
   const waiting = isHost ? '' : '<p class="hint">Waiting for the host…</p>';
   if (s.phase === 'lobby') {
     const pick = (id: string, label: string, opts: number[], cur: number, text: (n: number) => string) =>
       `<div class="opt"><span>${label}</span>${opts.map(n => `<button class="chip" data-${id}="${n}" aria-pressed="${n === cur}">${text(n)}</button>`).join('')}</div>`;
-    const cats = isHost && !price ? `<div class="opt"><span>Category</span><select class="pin" id="ocat">${quizOf.cats.map(k => `<option value="${esc(k)}"${k === s.cat ? ' selected' : ''}>${esc(title(k))}</option>`).join('')}</select></div>` : '';
+    const cats = isHost && s.kind === 'quiz' ? `<div class="opt"><span>Category</span><select class="pin" id="ocat">${quizOf.cats.map(k => `<option value="${esc(k)}"${k === s.cat ? ' selected' : ''}>${esc(title(k))}</option>`).join('')}</select></div>` : '';
     el().innerHTML = `<div class="olobby"><div class="ticket"><p class="qlabel">Invite code</p><p class="pcode">${esc(s.code)}</p>
       <button class="big alt" id="ocopy">Copy invite link</button></div>
       <div><h3 class="group">${esc(s.name)} · players, up to 8</h3><div id="oplayers">${playerList(s)}</div>
-      ${isHost ? cats + pick('rounds', price ? 'Products' : 'Questions', price ? [5, 10, 20, 30, 50] : [10, 15, 20, 30], of, n => String(n))
-        + pick('timer', 'Timer', [0, 15, 30, 60], Number(s.timer), n => n ? n + ' s' : 'Off')
-        : `<p class="hint">${of} ${price ? 'products' : 'questions'}${s.timer ? `, ${Number(s.timer)} seconds each` : ''}. Waiting for the host to start…</p>`}
+      ${isHost ? cats + pick('rounds', unit[0].toUpperCase() + unit.slice(1), price ? [5, 10, 20, 30, 50] : s.kind === 'rare' ? [3, 5, 8, 10] : [10, 15, 20, 30], of, n => String(n))
+        + pick('timer', 'Timer', s.kind === 'rare' ? [30, 60, 90] : [0, 15, 30, 60], Number(s.timer), n => n ? n + ' s' : 'Off')
+        : `<p class="hint">${of} ${unit}${s.timer ? `, ${Number(s.timer)} seconds each` : ''}. Waiting for the host to start…</p>`}
       <p class="hint">Switching to another tab or app during a question shows up as “left the page”.</p>
       <div class="row">${hostBtn('ostart', 'Start game')}${leave}</div></div></div>`;
     el().querySelectorAll<HTMLElement>('[data-rounds],[data-timer]').forEach(b => b.onclick = () => {
@@ -224,8 +275,28 @@ function render(s: State) {
   } else if (s.phase === 'ask') {
     const body = price ? head(s.round + 1, of, s.round, s.product![0], s.product![1],
       mine?.done ? '<p class="hint">Locked in. Waiting for the others…</p>' : `<form id="oform" class="row"><input class="pin" id="oguess" inputmode="decimal" autocomplete="off" placeholder="0,00 €" aria-label="Your guess in euros"><button class="big">Lock in</button></form>`)
+      : s.kind === 'rare' ? rareHtml(s, mine)
       : quizHtml(s, mine) + (mine?.done ? '<p class="hint">Locked in. Waiting for the others…</p>' : '');
-    el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${body}<div id="oplayers">${playerList(s)}</div><div class="row">${hostBtn('oreveal', 'Reveal now')}${leave}</div>`;
+    const doneBtn = s.kind === 'rare' && !mine?.done ? '<button class="big alt" id="rdone">I’m done</button>' : '';
+    el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${body}<div id="oplayers">${playerList(s)}</div><div class="row">${doneBtn}${hostBtn('oreveal', 'Reveal now')}${leave}</div>`;
+    const rf = document.getElementById('rform');
+    if (rf) {
+      const pr = PROMPTS[Number(s.rare!.p)], input = $<HTMLInputElement>('rword');
+      input.focus();
+      rf.onsubmit = e => {
+        e.preventDefault();
+        const i = match(pr, input.value), say = (t: string) => { $('rmsg').textContent = t; };
+        if (i < 0) say(input.value.trim() ? `“${input.value.trim()}” is not on the list.` : '');
+        else if (myWords.includes(i)) say(`You already have ${pr.answers[i].name}.`);
+        else {
+          myWords.push(i); send({t: 'word', v: input.value}); SFX.sel();
+          say(`${pr.answers[i].name}${pr.answers[i].rare ? ': rare, 30 points' : ''}`);
+          $('rfound').insertAdjacentHTML('beforeend', `<span class="rchip got${pr.answers[i].rare ? ' rare' : ''}">${esc(pr.answers[i].name)}</span>`);
+        }
+        input.value = '';
+      };
+    }
+    document.getElementById('rdone')?.addEventListener('click', () => send({t: 'done'}));
     const f = document.getElementById('oform');
     if (f) {
       $('oguess').focus();
@@ -234,11 +305,14 @@ function render(s: State) {
     el().querySelectorAll<HTMLButtonElement>('.ans').forEach(b => b.onclick = () => { myPick = Number(b.dataset.i); SFX.sel(); send({t: 'pick', v: myPick}); });
   } else {
     const end = s.round + 1 === of;
-    const next = hostBtn('onext', end ? 'Play again' : price ? 'Next product →' : 'Next question →');
+    const next = hostBtn('onext', end ? 'Play again' : `Next ${unit.slice(0, -1)} →`);
     if (price) {
       const [id, name, cost] = s.product!;
       el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>` + revealHtml(s.round + 1, of, id, name, Number(cost), s.players) + `<div id="oplayers"></div>${waiting}<div class="row">${next}${leave}</div>`;
       countUp(Number(cost), end);
+    } else if (s.kind === 'rare') {
+      el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${rareHtml(s, mine)}<div id="oplayers"></div>${waiting}<div class="row">${next}${leave}</div>`;
+      if (end) SFX.win(); else if (mine?.pts) SFX.ok(); else SFX.bad();
     } else {
       el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${quizHtml(s, mine)}<div id="oplayers"></div>${waiting}<div class="row">${next}${leave}</div>`;
       if (end) SFX.win(); else if (mine?.pick === s.quiz!.a) SFX.ok(); else SFX.bad();
