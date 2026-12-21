@@ -37,3 +37,10 @@ brands get their home country from the table at the top of the script. Imported 
 ones in `src/data/cars.ts`.
 
 Car photos: `npm run photos` writes `public/photos.json` (the deploy does this automatically).
+
+### Guess the price products
+
+`npm run prices` (about 45 minutes, needs Playwright with Chromium) takes the bestsellers of every Verkkokauppa.com
+subcategory and writes about 1000 products with price, name and image URL to `src/data/prices.json`. Prices are a
+snapshot from the day it ran; re-run and redeploy to refresh them. Each device remembers the products it has played
+and deals unseen ones first.

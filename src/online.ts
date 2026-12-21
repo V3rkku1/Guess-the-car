@@ -1,8 +1,7 @@
 import type { DataConnection, Peer } from 'peerjs';
-import { PRODUCTS } from './data/prices';
-import { ROUNDS, countUp, el, esc, head, parseGuess, priceSetup, revealHtml, scoreRound, type Player } from './price';
+import { ROUNDS, countUp, pickProducts, el, esc, head, parseGuess, priceSetup, revealHtml, scoreRound, type Player, type Product } from './price';
 import { load, save } from './storage';
-import { $, rnd, shuffle } from './util';
+import { $, rnd } from './util';
 
 // Online lobbies over WebRTC with PeerJS's free public server; the host's browser runs the game and sends
 // everyone the state. Skipped: own backend, accounts, reconnecting after a dropped connection.
@@ -14,7 +13,7 @@ const PREFIX = 'guess-the-car-price-';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
 let peer: Peer | null = null, me = '', shown = '';
 // Host only.
-let isHost = false, players: Player[] = [], items: typeof PRODUCTS = [], st: Omit<State, 'players'>;
+let isHost = false, players: Player[] = [], items: Product[] = [], st: Omit<State, 'players'>;
 const conns = new Map<string, DataConnection>();
 
 export function leaveOnline() { peer?.destroy(); peer = null; conns.clear(); isHost = false; shown = ''; }
@@ -74,7 +73,7 @@ function guess(key: string, v: number) {
 }
 const allDone = () => { if (st.phase !== 'ask' || !players.every(p => p.done)) return false; reveal(); return true; };
 
-function start() { items = shuffle(PRODUCTS).slice(0, ROUNDS); players.forEach(p => p.score = 0); st.round = 0; ask(); }
+function start() { items = pickProducts(); players.forEach(p => p.score = 0); st.round = 0; ask(); }
 function ask() {
   const [id, name] = items[st.round];
   players.forEach(p => { p.guess = null; p.done = false; p.pts = 0; p.best = false; });

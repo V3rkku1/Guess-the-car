@@ -1,4 +1,3 @@
-import { PRODUCTS } from './data/prices';
 import { leaveOnline, onlineSetup } from './online';
 import { SFX } from './sound';
 import { load, save } from './storage';
@@ -6,6 +5,20 @@ import { $, shuffle } from './util';
 
 // Pass-and-play on one device, or online via online.ts. Prices and images come from `npm run prices`.
 export const ROUNDS = 8;
+export type Product = [id: number, name: string, price: number, image: string];
+// About 1000 products, in their own file that loads the first time someone opens this game.
+let PRODUCTS: Product[] = [];
+const loadProducts = async () => { if (!PRODUCTS.length) PRODUCTS = (await import('./data/prices.json')).default as unknown as Product[]; };
+// Each device remembers the products it has played and deals unseen ones first; once all are seen it starts over.
+export function pickProducts(): Product[] {
+  let seen = new Set(load<number[]>('priceSeen', []));
+  let fresh = PRODUCTS.filter(p => !seen.has(p[0]));
+  if (fresh.length < ROUNDS) { seen = new Set(); fresh = PRODUCTS; }
+  const picked = shuffle(fresh).slice(0, ROUNDS);
+  picked.forEach(p => seen.add(p[0]));
+  save('priceSeen', [...seen]);
+  return picked;
+}
 export const el = () => $('price');
 export const eur = (n: number) => Number(n).toLocaleString('fi', {style: 'currency', currency: 'EUR'});
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -58,10 +71,12 @@ export function countUp(price: number, last: boolean) {
 }
 
 let names: string[] = load('priceNames', ['Player 1', 'Player 2']);
-let ps: Player[] = [], items: typeof PRODUCTS = [], round = 0;
+let ps: Player[] = [], items: Product[] = [], round = 0;
 
-export function priceSetup(error = '') {
+export async function priceSetup(error = '') {
   leaveOnline();
+  el().innerHTML = '<p class="intro">Loading products…</p>';
+  try { await loadProducts(); } catch { el().innerHTML = '<p class="perror">Could not load the products. Check your connection and try again.</p>'; return; }
   el().innerHTML = `<div class="phero"><span class="pemoji">🛒</span><div><h2 class="q">Guess the price</h2>
     <p class="intro">${ROUNDS} products from Verkkokauppa.com, with their real prices. Exact guess = 100 points, closest player gets +50.</p></div></div>
     <div class="pmodes"><div class="pmode"><h3 class="group">🌐 Play online</h3><div id="online"></div></div>
@@ -76,7 +91,7 @@ export function priceSetup(error = '') {
     names = [...list.querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean);
     if (!names.length) return;
     save('priceNames', names);
-    ps = names.map(name => ({name, score: 0})); items = shuffle(PRODUCTS).slice(0, ROUNDS); round = 0;
+    ps = names.map(name => ({name, score: 0})); items = pickProducts(); round = 0;
     ask();
   };
 }
