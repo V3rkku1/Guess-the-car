@@ -7,12 +7,13 @@
 <meta name="description" content="A millionaire-style quiz about cars, Formula 1, rally and MotoGP.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23e30613'/><text x='16' y='24' font-size='22' font-family='Arial' font-weight='900' text-anchor='middle' fill='white'>?</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Outfit:wght@400..900&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230b1650'/><text x='16' y='24' font-size='22' font-family='Arial' font-weight='900' text-anchor='middle' fill='%23f5c542'>?</text></svg>">
 <script>/* theme before first paint: saved choice, else the system setting */ try { document.documentElement.dataset.theme = JSON.parse(localStorage.theme); } catch { document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }</script>
 <script type="module" src="/src/main.ts"></script>
 </head>
 <body>
+<div class="stage" aria-hidden="true"><i></i><i></i></div>
 <header class="top-band"><div class="masthead">
   <a class="mark" href="./">Guess <b>the</b> Car</a>
   <p class="tag" id="sub"></p>
