@@ -114,11 +114,37 @@ dialog h2 { margin: 0 0 8px; font: 700 1.6rem var(--cond); text-transform: upper
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
+/* Home */
+.hello { margin: 4px 0 18px; font: 700 clamp(1.8rem, 4vw, 2.4rem)/1.1 var(--cond); text-transform: uppercase; }
+.games { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.game-card { cursor: pointer; display: flex; flex-direction: column; gap: 6px; min-height: 230px; padding: 20px; text-align: left; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, var(--panel)), var(--panel) 60%); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 8px; transition: transform .15s, box-shadow .15s; }
+.game-card:hover { transform: translateY(-4px); box-shadow: 0 10px 30px rgb(0 0 0 / .4), 0 0 0 1px var(--c); }
+.gicon { font-size: 2.6rem; line-height: 1; }
+.gname { margin-top: 8px; font: 800 italic 1.8rem/1 var(--cond); text-transform: uppercase; }
+.gmeta { color: var(--muted); flex: 1; }
+.gtag { align-self: flex-start; padding: 2px 8px; border-radius: 99px; background: var(--c); color: #111; font: 700 .85rem var(--cond); text-transform: uppercase; letter-spacing: .05em; }
+
 /* Guess the price */
+.phero { display: flex; gap: 18px; align-items: center; }
+.pemoji { font-size: 3.5rem; }
 #pnames { display: flex; flex-wrap: wrap; gap: 8px; }
-.pin input, input.pin { padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; color: var(--text); font: inherit; }
-label.pin { display: flex; gap: 12px; align-items: center; justify-content: space-between; max-width: 360px; margin: 0 0 8px; font: 700 1.15rem var(--cond); text-transform: uppercase; }
-label.pin input { width: 140px; }
-.pboard { list-style: none; margin: 18px 0 0; padding: 6px 0; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; font: 600 1.1rem var(--cond); font-variant-numeric: tabular-nums; }
-.pboard li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 14px; }
-.pboard li:first-child { color: var(--yellow); }
+input.pin, .pcard input { padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; color: var(--text); font: 600 1.1rem var(--cond); }
+input.pin:focus, .pcard input:focus { border-color: var(--yellow); outline: none; }
+.pq { font-size: clamp(1.8rem, 4.5vw, 2.8rem); }
+.pguesses { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.pguesses .row { grid-column: 1 / -1; margin-top: 6px; }
+.pcard { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font: 700 1.2rem var(--cond); text-transform: uppercase; }
+.pcard:focus-within { border-color: var(--yellow); }
+.pcard.done span::after { content: ' ✓'; color: var(--green); }
+.pprice { margin: 0 0 14px; color: var(--yellow); font: 800 italic clamp(3rem, 10vw, 5rem)/1 var(--cond); font-variant-numeric: tabular-nums; }
+.presults, .pboard { list-style: none; margin: 14px 0 0; padding: 0; max-width: 560px; display: grid; gap: 6px; font: 600 1.15rem var(--cond); font-variant-numeric: tabular-nums; }
+.presults li { display: grid; grid-template-columns: 1fr auto 4ch; gap: 14px; align-items: center; padding: 8px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; animation: pop .35s backwards; }
+.presults li:nth-child(2) { animation-delay: .1s; } .presults li:nth-child(3) { animation-delay: .2s; } .presults li:nth-child(n+4) { animation-delay: .3s; }
+.presults li.win { border-color: var(--yellow); box-shadow: inset 4px 0 var(--yellow); }
+.presults b { color: var(--yellow); text-align: right; }
+.presults small { color: var(--muted); margin-left: 6px; }
+@keyframes pop { from { opacity: 0; transform: translateY(8px); } }
+.pboard li { position: relative; display: flex; justify-content: space-between; padding: 6px 14px; background: var(--panel); border-radius: 6px; overflow: hidden; }
+.pboard li > * { position: relative; z-index: 1; }
+.pboard li i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--yellow) 14%, transparent); transition: width .6s; }
+.pboard.final li:first-child { font-size: 1.5rem; color: var(--yellow); }
