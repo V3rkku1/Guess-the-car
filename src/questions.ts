@@ -1,6 +1,7 @@
 import { CATS } from './data/cars';
 import { IMPORTED } from './data/imported';
 import { SERIES } from './data/series';
+import { photo } from './photos';
 import { rnd, shuffle } from './util';
 
 export interface Question {
@@ -131,6 +132,24 @@ export function questionPool(cat: string, d: Difficulty): Question[] {
     if (rest.length >= 3) { const odd = anyModel(others(b)[0]); qs.push({q: `Which of these is NOT a ${b.brand} model?`, a: odd, opts: [odd, m, ...rest.slice(0, 2)]}); }
     return qs;
   })];
+}
+
+// A random unused question, from easier pools if this one runs dry. Picture questions only come with a photo that loads.
+export async function drawQuestion(cat: string, d: Difficulty, used: Set<string>): Promise<{q: Question; src?: string}> {
+  const key = (x: Question) => x.q + '|' + x.a;
+  let pool: Question[] = [];
+  for (let k = d; k >= 1 && !pool.length; k--) pool = questionPool(cat, k as Difficulty).filter(x => !used.has(key(x)));
+  if (!pool.length) { used.clear(); return drawQuestion(cat, d, used); } // a long online game used them all
+  let q = pool[rnd(pool.length)], src: string | undefined;
+  for (let tries = 0; tries < 4; tries++) {
+    q = pool[rnd(pool.length)];
+    if (!q.pic || (src = await photo(q.pic))) break;
+  }
+  if (q.pic && !src) q = pool.find(x => !x.pic) ?? q;
+  used.add(key(q));
+  q = {...q, opts: shuffle(q.opts)};
+  console.assert(new Set(q.opts).size === 4 && q.opts.includes(q.a), 'bad question', q);
+  return {q, src};
 }
 
 // Every Wikipedia title a question can ask a photo for (used to build public/photos.json).

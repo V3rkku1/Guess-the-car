@@ -23,9 +23,9 @@
 <section class="screen on" id="home">
   <h2 class="hello">Pick a game</h2>
   <div class="games" id="games">
-    <button class="game-card" data-mode="0" style="--c:#e30613"><img src="./home/car.jpg" alt=""><span class="gname">Cars</span><span class="gmeta">Brands, models, F1, rally and MotoGP. 15 questions to a million.</span><span class="gtag">Quiz, 1 player</span></button>
-    <button class="game-card" data-mode="1" style="--c:#0a7d3b"><img src="./home/ball.jpg" alt=""><span class="gname">Football</span><span class="gmeta">Clubs, players, World Cups and Euros.</span><span class="gtag">Quiz, 1 player</span></button>
-    <button class="game-card" data-mode="2" style="--c:#4b5320"><img src="./home/military.jpg" alt=""><span class="gname">Military</span><span class="gmeta">Miljonäärivisa tuleville varusmiehille. Suomeksi.</span><span class="gtag">Visa, 1 pelaaja</span></button>
+    <button class="game-card" data-mode="0" style="--c:#e30613"><img src="./home/car.jpg" alt=""><span class="gname">Cars</span><span class="gmeta">Brands, models, F1, rally and MotoGP. 15 questions to a million.</span><span class="gtag">Quiz, solo or online</span></button>
+    <button class="game-card" data-mode="1" style="--c:#0a7d3b"><img src="./home/ball.jpg" alt=""><span class="gname">Football</span><span class="gmeta">Clubs, players, World Cups and Euros.</span><span class="gtag">Quiz, solo or online</span></button>
+    <button class="game-card" data-mode="2" style="--c:#4b5320"><img src="./home/military.jpg" alt=""><span class="gname">Military</span><span class="gmeta">Miljonäärivisa tuleville varusmiehille. Suomeksi.</span><span class="gtag">Visa, yksin tai verkossa</span></button>
     <button class="game-card" data-mode="price" style="--c:#141414"><img src="https://static.verkcdn.com/kuvastin/w:576/h:576/rt:fit/q:80/sh:0.5/t:1/plain/images/33/2_1013444-6000x4000.jpg" alt="" class="white"><span class="gname">Guess the price</span><span class="gmeta">Real Verkkokauppa.com prices. Play online with friends.</span><span class="gtag">Online, 1 to 8 players</span></button>
   </div>
   <footer><p>Photos from Wikimedia Commons (CC BY-SA). Product photos and prices from Verkkokauppa.com.</p></footer>
@@ -35,6 +35,7 @@
 
 <section class="screen" id="menu">
   <p class="intro" data-fi="Viisitoista kysymystä sinun ja miljoonan euron välissä. Kolme oljenkortta. Yksi väärä vastaus, ja putoat viimeiselle varmalle tasolle. Aloita valitsemalla kategoria.">Fifteen questions between you and a million euros. Three lifelines. Get one wrong and you drop back to the last safe level. Pick a category to start.</p>
+  <p class="row"><button class="big" id="qonline" data-fi="Pelaa verkossa kavereiden kanssa">Play online with friends</button></p>
   <div id="cats"></div>
   <div class="settings">
     <label><input type="checkbox" id="optSound"> <span data-fi="Äänet">Sound</span></label>

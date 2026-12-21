@@ -2,9 +2,9 @@ import './style.css';
 import { CATS } from './data/cars';
 import { FOOTBALL } from './data/football';
 import { MILITARY } from './data/military';
-import { questionPool, subtitle, title, type Difficulty, type Question } from './questions';
+import { drawQuestion, questionPool, subtitle, title, type Difficulty, type Question } from './questions';
 import { photo, wikiUrl } from './photos';
-import { leaveOnline } from './online';
+import { leaveOnline, quizSetup } from './online';
 import { priceSetup } from './price';
 import { SFX } from './sound';
 import { OPT, STATS, load, save, type Options } from './storage';
@@ -51,6 +51,14 @@ $('games').onclick = e => {
   else if (m) { mode = Number(m); save('carMode', mode); show('menu'); }
 };
 
+const carKeys = () => Object.keys(CATS).filter(k => !(k in FOOTBALL) && !(k in MILITARY));
+const openOnline = (m: number) => {
+  show('price');
+  quizSetup(m, m === 1 ? Object.keys(FOOTBALL) : m === 2 ? Object.keys(MILITARY) : ['All', ...carKeys()], MODES[m][0]);
+  $('sub').textContent = MODES[m][0] + ' online';
+};
+$('qonline').onclick = () => openOnline(mode);
+
 const safeAmount = () => { const i = [...SAFE].reverse().find(i => i < S.level); return i === undefined ? 0 : PRIZES[i]; };
 
 function start(cat: string) {
@@ -73,20 +81,8 @@ $('pic').onerror = () => setPhoto(false);
 
 async function next() {
   const d = (S.level < 5 ? 1 : S.level < 10 ? 2 : 3) as Difficulty;
-  const key = (x: Question) => x.q + '|' + x.a;
-  // Fall back to easier pools if a hard pool runs dry.
-  let pool: Question[] = [];
-  for (let k = d; k >= 1 && !pool.length; k--) pool = questionPool(S.cat, k as Difficulty).filter(x => !S.used.has(key(x)));
   $('q').textContent = L('Loading…', 'Ladataan…'); $('answers').innerHTML = ''; setPhoto(true);
-  let q = pool[rnd(pool.length)], src: string | undefined;
-  for (let tries = 0; tries < 4; tries++) { // picture questions need a photo; else try another
-    q = pool[rnd(pool.length)];
-    if (!q.pic || (src = await photo(q.pic))) break;
-  }
-  if (q.pic && !src) q = pool.find(x => !x.pic) ?? q;
-  S.used.add(key(q));
-  q = {...q, opts: shuffle(q.opts)};
-  console.assert(new Set(q.opts).size === 4 && q.opts.includes(q.a), 'bad question', q);
+  const {q, src} = await drawQuestion(S.cat, d, S.used);
   S.cur = q; S.busy = false; S.sel = null;
   if (src) setPhoto(src);
   else if (q.img) photo(q.img).then(s => { if (S.cur === q) setPhoto(s); });
@@ -266,7 +262,7 @@ function show(id: 'home' | 'menu' | 'play' | 'price') {
   const best = Math.max(load('carBest', 0), ...all.map(s => s.best));
   const played = all.reduce((n, s) => n + s.played, 0);
   $('best').textContent = played ? L(`Best win ${euro(best)} · ${played} games played`, `Paras voitto ${euro(best)} · ${played} peliä pelattu`) : '';
-  const keys = Object.keys(CATS).filter(k => !(k in FOOTBALL) && !(k in MILITARY));
+  const keys = carKeys();
   const groups: [string, string[]][] = extra ? [[L(name, 'Armeija'), Object.keys(extra)]] : [
     ['Mixed', ['All', ...keys.filter(k => CATS[k].pick)]],
     ['Trivia', keys.filter(k => !CATS[k].brands && !CATS[k].pick && !CATS[k].series)],
@@ -283,7 +279,8 @@ function show(id: 'home' | 'menu' | 'play' | 'price') {
 }
 $('cats').onclick = e => { const b = (e.target as Element).closest<HTMLElement>('.cat'); if (b) start(b.dataset.cat!); };
 show('home');
-if (new URLSearchParams(location.search).has('join')) { show('price'); priceSetup(); } // invite link
+const invite = new URLSearchParams(location.search), g = invite.get('g'); // invite link: ?join=CODE&g=price or a quiz mode number
+if (invite.has('join')) { if (g !== null && g !== 'price' && MODES[Number(g)]) openOnline(Number(g)); else { show('price'); priceSetup(); } }
 
 // Test hook for the Playwright smoke tests (dev server only).
 if (import.meta.env.DEV) Object.assign(window, {game: {start, questionPool, get S() { return S; }}});

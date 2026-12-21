@@ -13,7 +13,10 @@ export function pickProducts(n: number): Product[] {
   let seen = new Set(load<number[]>('priceSeen', []));
   let fresh = PRODUCTS.filter(p => !seen.has(p[0]));
   if (fresh.length < n) { seen = new Set(); fresh = PRODUCTS; }
-  const picked = shuffle(fresh).slice(0, n);
+  // At most one per family ("Apple Watch", "Oura Ring") so one game is not ten colours of the same watch.
+  const fam = (p: Product) => p[1].toLowerCase().split(/[\s,(]+/).slice(0, 2).join(' '), fams = new Set<string>();
+  const picked = shuffle(fresh).filter(p => !fams.has(fam(p)) && fams.add(fam(p))).slice(0, n);
+  if (picked.length < n) picked.push(...fresh.filter(p => !picked.includes(p)).slice(0, n - picked.length));
   picked.forEach(p => seen.add(p[0]));
   save('priceSeen', [...seen]);
   return picked;
@@ -26,7 +29,10 @@ export const points = (guess: number, price: number) => Math.max(0, Math.round(1
 console.assert(points(10, 10) === 100 && points(15, 10) === 0 && points(11, 10) === 80, 'price points');
 export const parseGuess = (s: string) => { const n = parseFloat(s.replace(',', '.').replace(/[^\d.]/g, '')); return isFinite(n) ? n : null; };
 
-export interface Player { key?: string; name: string; score: number; guess?: number | null; pts?: number; best?: boolean; done?: boolean }
+// left = switched tab or window during this question, away = how often this game (the cheater detector).
+export interface Player { key?: string; name: string; score: number; guess?: number | null; pick?: number | null; at?: number; pts?: number; best?: boolean; done?: boolean; left?: boolean; away?: number }
+export const flag = (p: Player, round = false) => round ? (p.left ? ' <small class="cheat">left the page</small>' : '')
+  : p.away ? ` <small class="cheat">left the page ${Number(p.away)}×</small>` : '';
 export function scoreRound(ps: Player[], price: number) {
   const dist = (p: Player) => typeof p.guess === 'number' ? Math.abs(p.guess - price) : Infinity;
   const best = Math.min(...ps.map(dist));
@@ -40,7 +46,7 @@ export function scoreRound(ps: Player[], price: number) {
 export const board = (ps: Player[], final = false) => {
   const top = Math.max(1, ...ps.map(p => Number(p.score)));
   return `<ol class="pboard${final ? ' final' : ''}">${[...ps].sort((a, b) => b.score - a.score)
-    .map(p => `<li><span>${esc(p.name)}</span><b>${Number(p.score)}</b><i style="width:${p.score / top * 100}%"></i></li>`).join('')}</ol>`;
+    .map(p => `<li><span>${esc(p.name)}${flag(p)}</span><b>${Number(p.score)}</b><i style="width:${p.score / top * 100}%"></i></li>`).join('')}</ol>`;
 };
 // Images come from our own product list by id, never from another player, and load from Verkkokauppa's CDN.
 const image = (id: number) => PRODUCTS.find(p => p[0] === Number(id))?.[3];
@@ -57,7 +63,7 @@ export function revealHtml(round: number, of: number, id: number, name: string, 
   return `${head(round, of, round, id, name, `<p class="pprice" id="pprice">${eur(0)}</p>
     <p class="plink"><a href="https://www.verkkokauppa.com/fi/product/${Number(id)}" target="_blank" rel="noopener">See it on Verkkokauppa.com →</a></p>`)}
     <ol class="presults">${[...ps].sort((a, b) => (b.pts ?? 0) - (a.pts ?? 0))
-      .map(p => `<li class="${p.best ? 'win' : ''}"><span>${esc(p.name)}</span><span>${typeof p.guess === 'number' ? eur(p.guess) : '—'} <small>${off(p.guess)}</small></span><b>+${Number(p.pts)}</b></li>`).join('')}</ol>
+      .map(p => `<li class="${p.best ? 'win' : ''}"><span>${esc(p.name)}${flag(p, true)}</span><span>${typeof p.guess === 'number' ? eur(p.guess) : '—'} <small>${off(p.guess)}</small></span><b>+${Number(p.pts)}</b></li>`).join('')}</ol>
     ${last ? `<h3 class="group">Final scores</h3>${board(ps, true)}` : board(ps)}`;
 }
 // Count the price up from zero for a bit of drama.
