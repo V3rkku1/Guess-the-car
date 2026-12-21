@@ -3,7 +3,7 @@ import { SFX } from './sound';
 import { load, save } from './storage';
 import { $, shuffle } from './util';
 
-// Pass-and-play multiplayer on one device. Skipped: online play, product photos.
+// Pass-and-play multiplayer on one device. Prices come from `npm run prices`. Skipped: online play, product photos.
 const ROUNDS = 8;
 const el = () => $('price');
 const eur = (n: number) => n.toLocaleString('fi', {style: 'currency', currency: 'EUR'});
@@ -24,7 +24,7 @@ const progress = (done: number) => `<div class="prog"><i style="width:${done / R
 
 export function priceSetup() {
   el().innerHTML = `<div class="phero"><span class="pemoji">🛒</span><div><h2 class="q">Guess the price</h2>
-    <p class="intro">${ROUNDS} Finnish products. Type your guesses in secret and pass the device on. Exact guess = 100 points, closest player gets +50.</p></div></div>
+    <p class="intro">${ROUNDS} products from Verkkokauppa.com, with their real prices. Type your guesses in secret and pass the device on. Exact guess = 100 points, closest player gets +50.</p></div></div>
     <h3 class="group">Players</h3><div id="pnames">${names.map(n => `<input class="pin" value="${esc(n)}" maxlength="20" aria-label="Player name">`).join('')}</div>
     <div class="row"><button class="big alt" id="padd">+ Player</button><button class="big alt" id="pdel">− Player</button><button class="big" id="pgo">Start game</button></div>`;
   const list = $('pnames');
@@ -40,7 +40,7 @@ export function priceSetup() {
 }
 
 function ask() {
-  const [name] = items[round];
+  const [, name] = items[round];
   el().innerHTML = `${progress(round)}<p class="qlabel">Product ${round + 1}/${ROUNDS}</p><h2 class="q pq">${name}</h2>
     <form id="pform" class="pguesses">${names.map((n, i) => `<label class="pcard"><span>${esc(n)}</span><input type="password" inputmode="decimal" autocomplete="off" name="g${i}" placeholder="0,00 €" aria-label="${esc(n)} guess in euros"></label>`).join('')}
     <div class="row"><button class="big">Reveal price</button></div></form>${board()}`;
@@ -57,7 +57,7 @@ function ask() {
 }
 
 function reveal(guesses: number[]) {
-  const [name, price] = items[round];
+  const [id, name, price] = items[round];
   const pts = guesses.map(g => isNaN(g) ? 0 : points(g, price));
   const best = Math.min(...guesses.map(g => isNaN(g) ? Infinity : Math.abs(g - price)));
   guesses.forEach((g, i) => { if (Math.abs(g - price) === best) pts[i] += 50; });
@@ -66,6 +66,7 @@ function reveal(guesses: number[]) {
   const off = (g: number) => isNaN(g) ? 'no guess' : g === price ? 'exact!' : `${g > price ? '+' : '−'}${Math.round(Math.abs(g - price) / price * 100)}%`;
   el().innerHTML = `${progress(round)}<p class="qlabel">Product ${round}/${ROUNDS}</p><h2 class="q pq">${name}</h2>
     <p class="pprice" id="pprice">${eur(0)}</p>
+    <p class="plink"><a href="https://www.verkkokauppa.com/fi/product/${id}" target="_blank" rel="noopener">See it on Verkkokauppa.com →</a></p>
     <ol class="presults">${names.map((n, i) => [n, guesses[i], pts[i]] as const).sort((a, b) => b[2] - a[2])
       .map(([n, g, p]) => `<li class="${p >= 50 && Math.abs(g - price) === best ? 'win' : ''}"><span>${esc(n)}</span><span>${isNaN(g) ? '—' : eur(g)} <small>${off(g)}</small></span><b>+${p}</b></li>`).join('')}</ol>
     ${last ? `<h3 class="group">🏆 Final scores</h3>${board(true)}` : board()}

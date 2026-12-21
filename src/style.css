@@ -136,7 +136,8 @@ input.pin:focus, .pcard input:focus { border-color: var(--yellow); outline: none
 .pcard { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font: 700 1.2rem var(--cond); text-transform: uppercase; }
 .pcard:focus-within { border-color: var(--yellow); }
 .pcard.done span::after { content: ' ✓'; color: var(--green); }
-.pprice { margin: 0 0 14px; color: var(--yellow); font: 800 italic clamp(3rem, 10vw, 5rem)/1 var(--cond); font-variant-numeric: tabular-nums; }
+.plink { margin: 0 0 14px; }
+.pprice { margin: 0 0 4px; color: var(--yellow); font: 800 italic clamp(3rem, 10vw, 5rem)/1 var(--cond); font-variant-numeric: tabular-nums; }
 .presults, .pboard { list-style: none; margin: 14px 0 0; padding: 0; max-width: 560px; display: grid; gap: 6px; font: 600 1.15rem var(--cond); font-variant-numeric: tabular-nums; }
 .presults li { display: grid; grid-template-columns: 1fr auto 4ch; gap: 14px; align-items: center; padding: 8px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; animation: pop .35s backwards; }
 .presults li:nth-child(2) { animation-delay: .1s; } .presults li:nth-child(3) { animation-delay: .2s; } .presults li:nth-child(n+4) { animation-delay: .3s; }
