@@ -15,12 +15,24 @@
 <header class="masthead">
   <a class="mark" href="./">Guess <b>the</b> Car</a>
   <p class="tag" id="sub"></p>
-  <button class="life mode" id="mode" title="Switch between car, football and military questions"></button>
+  <button class="life mode" id="mode" title="Back to game selection"></button>
 </header>
 <div class="checker" aria-hidden="true"></div>
 
 <main>
-<section class="screen on" id="menu">
+<section class="screen on" id="home">
+  <p class="intro">Pick a game.</p>
+  <div class="tiles" id="games">
+    <button class="cat" data-mode="0"><span class="code">CAR</span><span class="name">Cars</span><span class="meta">Millionaire-style car quiz</span></button>
+    <button class="cat" data-mode="1"><span class="code">FTB</span><span class="name">Football</span><span class="meta">Millionaire-style football quiz</span></button>
+    <button class="cat" data-mode="2"><span class="code">FIN</span><span class="name">Military</span><span class="meta">Miljonäärivisa varusmiehille</span></button>
+    <button class="cat series" data-mode="price"><span class="code">€</span><span class="name">Guess the price</span><span class="meta">Finnish products, multiplayer</span></button>
+  </div>
+</section>
+
+<section class="screen" id="price"></section>
+
+<section class="screen" id="menu">
   <p class="intro" data-fi="Viisitoista kysymystä sinun ja miljoonan euron välissä. Kolme oljenkortta. Yksi väärä vastaus, ja putoat viimeiselle varmalle tasolle. Aloita valitsemalla kategoria.">Fifteen questions between you and a million euros. Three lifelines. Get one wrong and you drop back to the last safe level. Pick a category to start.</p>
   <div id="cats"></div>
   <div class="settings">

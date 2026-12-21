@@ -4,6 +4,7 @@ import { FOOTBALL } from './data/football';
 import { MILITARY } from './data/military';
 import { questionPool, subtitle, title, type Difficulty, type Question } from './questions';
 import { photo, wikiUrl } from './photos';
+import { priceSetup } from './price';
 import { SFX } from './sound';
 import { OPT, STATS, load, save, type Options } from './storage';
 import { $, PRIZES, SAFE, euro, rnd, shuffle } from './util';
@@ -35,7 +36,12 @@ const MODES = [['Cars', 'A millionaire-style quiz for car people', null], ['Foot
 let mode = Number(load('carMode', 0)) % MODES.length; // older saves hold a boolean: true = football
 // Military mode is in Finnish: L(english, finnish) picks the UI text. Skipped: an i18n library, tooltips.
 const L = (en: string, fi: string) => mode === 2 ? fi : en;
-$('mode').onclick = () => { mode = (mode + 1) % MODES.length; save('carMode', mode); show('menu'); };
+$('mode').onclick = () => show('home');
+$('games').onclick = e => {
+  const m = (e.target as Element).closest<HTMLElement>('[data-mode]')?.dataset.mode;
+  if (m === 'price') { show('price'); priceSetup(); }
+  else if (m) { mode = Number(m); save('carMode', mode); show('menu'); }
+};
 
 const safeAmount = () => { const i = [...SAFE].reverse().find(i => i < S.level); return i === undefined ? 0 : PRIZES[i]; };
 
@@ -236,14 +242,15 @@ document.onkeydown = e => {
   e.preventDefault();
 };
 
-function show(id: 'menu' | 'play') {
+function show(id: 'home' | 'menu' | 'play' | 'price') {
   clearInterval(tick);
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
-  $('mode').hidden = id !== 'menu';
+  $('mode').hidden = id === 'home' || id === 'play';
+  $('mode').textContent = id === 'menu' ? L('Home', 'Koti') : 'Home';
+  document.documentElement.lang = id === 'menu' ? L('en', 'fi') : 'en';
+  if (id === 'home' || id === 'price') $('sub').textContent = id === 'price' ? 'Guess the price' : 'Pick a game';
   if (id !== 'menu') return;
   const [name, sub, extra] = MODES[mode];
-  $('mode').textContent = L(MODES[(mode + 1) % MODES.length][0], 'Autot');
-  document.documentElement.lang = L('en', 'fi');
   document.querySelectorAll<HTMLElement>('[data-fi]').forEach(e => { e.dataset.en ??= e.innerHTML; e.innerHTML = L(e.dataset.en, e.dataset.fi!); });
   $('sub').textContent = sub;
   const all = Object.values(STATS);
@@ -266,7 +273,7 @@ function show(id: 'menu' | 'play') {
   $('cats').innerHTML = groups.map(([name, ks]) => `<h3 class="group">${name}</h3><div class="tiles">${ks.map(tile).join('')}</div>`).join('');
 }
 $('cats').onclick = e => { const b = (e.target as Element).closest<HTMLElement>('.cat'); if (b) start(b.dataset.cat!); };
-show('menu');
+show('home');
 
 // Test hook for the Playwright smoke tests (dev server only).
 if (import.meta.env.DEV) Object.assign(window, {game: {start, questionPool, get S() { return S; }}});

@@ -113,3 +113,12 @@ dialog h2 { margin: 0 0 8px; font: 700 1.6rem var(--cond); text-transform: upper
   .wide { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Guess the price */
+#pnames { display: flex; flex-wrap: wrap; gap: 8px; }
+.pin input, input.pin { padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; color: var(--text); font: inherit; }
+label.pin { display: flex; gap: 12px; align-items: center; justify-content: space-between; max-width: 360px; margin: 0 0 8px; font: 700 1.15rem var(--cond); text-transform: uppercase; }
+label.pin input { width: 140px; }
+.pboard { list-style: none; margin: 18px 0 0; padding: 6px 0; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; font: 600 1.1rem var(--cond); font-variant-numeric: tabular-nums; }
+.pboard li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 14px; }
+.pboard li:first-child { color: var(--yellow); }
