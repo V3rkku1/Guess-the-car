@@ -150,3 +150,10 @@ input.pin:focus, .pcard input:focus { border-color: var(--yellow); outline: none
 .pboard li > * { position: relative; z-index: 1; }
 .pboard li i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--yellow) 14%, transparent); transition: width .6s; }
 .pboard.final li:first-child { font-size: 1.5rem; color: var(--yellow); }
+.pmodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 32px; }
+.hint { color: var(--muted); }
+.hint .pin { display: block; margin-top: 4px; }
+.perror { padding: 8px 12px; border-left: 4px solid var(--red); background: var(--panel); }
+.pcodein { width: 7.5em; text-transform: uppercase; letter-spacing: .2em; }
+.pcode { margin: 0; color: var(--yellow); font: 800 italic clamp(3rem, 12vw, 5rem)/1 var(--cond); letter-spacing: .12em; }
+#oguess { width: 10em; }

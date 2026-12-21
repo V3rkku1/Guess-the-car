@@ -4,6 +4,7 @@ import { FOOTBALL } from './data/football';
 import { MILITARY } from './data/military';
 import { questionPool, subtitle, title, type Difficulty, type Question } from './questions';
 import { photo, wikiUrl } from './photos';
+import { leaveOnline } from './online';
 import { priceSetup } from './price';
 import { SFX } from './sound';
 import { OPT, STATS, load, save, type Options } from './storage';
@@ -244,6 +245,7 @@ document.onkeydown = e => {
 
 function show(id: 'home' | 'menu' | 'play' | 'price') {
   clearInterval(tick);
+  if (id !== 'price') leaveOnline();
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
   $('mode').hidden = id === 'home' || id === 'play';
   $('mode').textContent = id === 'menu' ? L('Home', 'Koti') : 'Home';
@@ -274,6 +276,7 @@ function show(id: 'home' | 'menu' | 'play' | 'price') {
 }
 $('cats').onclick = e => { const b = (e.target as Element).closest<HTMLElement>('.cat'); if (b) start(b.dataset.cat!); };
 show('home');
+if (new URLSearchParams(location.search).has('join')) { show('price'); priceSetup(); } // invite link
 
 // Test hook for the Playwright smoke tests (dev server only).
 if (import.meta.env.DEV) Object.assign(window, {game: {start, questionPool, get S() { return S; }}});
