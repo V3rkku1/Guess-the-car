@@ -109,6 +109,7 @@ dialog h2 { margin: 0 0 8px; font: 700 1.6rem var(--cond); text-transform: upper
   .photo { height: auto; aspect-ratio: 16 / 10; }
 }
 @media (max-width: 480px) {
+  .masthead { padding-right: 96px; }
   .life { padding: 6px 10px; }
   .wide { display: none; }
 }
