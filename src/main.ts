@@ -38,6 +38,13 @@ let mode = Number(load('carMode', 0)) % MODES.length; // older saves hold a bool
 // Military mode is in Finnish: L(english, finnish) picks the UI text. Skipped: an i18n library, tooltips.
 const L = (en: string, fi: string) => mode === 2 ? fi : en;
 $('mode').onclick = () => show('home');
+const themeLabel = () => {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  $('theme').textContent = dark ? 'Light' : 'Dark';
+  $('theme').title = dark ? 'Switch to light theme' : 'Switch to dark theme';
+};
+$('theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; save('theme', t); themeLabel(); };
+themeLabel();
 $('games').onclick = e => {
   const m = (e.target as Element).closest<HTMLElement>('[data-mode]')?.dataset.mode;
   if (m === 'price') { show('price'); priceSetup(); }
