@@ -4,7 +4,7 @@ import { SFX } from './sound';
 import { load, save } from './storage';
 import { $, shuffle } from './util';
 
-// Pass-and-play on one device, or online via online.ts. Prices come from `npm run prices`. Skipped: product photos.
+// Pass-and-play on one device, or online via online.ts. Prices and images come from `npm run prices`.
 export const ROUNDS = 8;
 export const el = () => $('price');
 export const eur = (n: number) => Number(n).toLocaleString('fi', {style: 'currency', currency: 'EUR'});
@@ -31,14 +31,20 @@ export const board = (ps: Player[], final = false) => {
   return `<ol class="pboard${final ? ' final' : ''}">${[...ps].sort((a, b) => b.score - a.score)
     .map((p, i) => `<li><span>${final ? MEDAL[i] ?? '' : ''} ${esc(p.name)}</span><b>${Number(p.score)}</b><i style="width:${p.score / top * 100}%"></i></li>`).join('')}</ol>`;
 };
-export const head = (round: number, done: number, name: string) =>
-  `<div class="prog"><i style="width:${done / ROUNDS * 100}%"></i></div><p class="qlabel">Product ${round}/${ROUNDS}</p><h2 class="q pq">${esc(name)}</h2>`;
+// Images come from our own product list by id, never from another player, and load from Verkkokauppa's CDN.
+const image = (id: number) => PRODUCTS.find(p => p[0] === Number(id))?.[3];
+export const head = (round: number, done: number, id: number, name: string, extra = '') => {
+  const src = image(id);
+  return `<div class="prog"><i style="width:${done / ROUNDS * 100}%"></i></div><div class="pprod">
+    <div class="pimg">${src ? `<img src="${esc(src)}" alt="" onerror="this.remove()">` : ''}<span>🛍️</span></div>
+    <div><p class="qlabel">Product ${round}/${ROUNDS}</p><h2 class="q pq">${esc(name)}</h2>${extra}</div></div>`;
+};
 
 export function revealHtml(round: number, id: number, name: string, price: number, ps: Player[]) {
   const last = round === ROUNDS;
   const off = (g?: number | null) => typeof g !== 'number' ? 'no guess' : g === price ? 'exact!' : `${g > price ? '+' : '−'}${Math.round(Math.abs(g - price) / price * 100)}%`;
-  return `${head(round, round, name)}<p class="pprice" id="pprice">${eur(0)}</p>
-    <p class="plink"><a href="https://www.verkkokauppa.com/fi/product/${Number(id)}" target="_blank" rel="noopener">See it on Verkkokauppa.com →</a></p>
+  return `${head(round, round, id, name, `<p class="pprice" id="pprice">${eur(0)}</p>
+    <p class="plink"><a href="https://www.verkkokauppa.com/fi/product/${Number(id)}" target="_blank" rel="noopener">See it on Verkkokauppa.com →</a></p>`)}
     <ol class="presults">${[...ps].sort((a, b) => (b.pts ?? 0) - (a.pts ?? 0))
       .map(p => `<li class="${p.best ? 'win' : ''}"><span>${esc(p.name)}</span><span>${typeof p.guess === 'number' ? eur(p.guess) : '—'} <small>${off(p.guess)}</small></span><b>+${Number(p.pts)}</b></li>`).join('')}</ol>
     ${last ? `<h3 class="group">🏆 Final scores</h3>${board(ps, true)}` : board(ps)}`;
@@ -76,7 +82,7 @@ export function priceSetup(error = '') {
 }
 
 function ask() {
-  el().innerHTML = `${head(round + 1, round, items[round][1])}
+  el().innerHTML = `${head(round + 1, round, items[round][0], items[round][1])}
     <form id="pform" class="pguesses">${ps.map((p, i) => `<label class="pcard"><span>${esc(p.name)}</span><input type="password" inputmode="decimal" autocomplete="off" name="g${i}" placeholder="0,00 €" aria-label="${esc(p.name)} guess in euros"></label>`).join('')}
     <div class="row"><button class="big">Reveal price</button></div></form>${board(ps)}`;
   const inputs = [...$('pform').querySelectorAll('input')];

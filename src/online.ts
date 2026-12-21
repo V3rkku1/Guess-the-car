@@ -8,7 +8,7 @@ import { $, rnd, shuffle } from './util';
 // everyone the state. Skipped: own backend, accounts, reconnecting after a dropped connection.
 // shortcut: public PeerJS server + its free TURN relay, fine for casual play; host our own if it gets unreliable.
 type Phase = 'lobby' | 'ask' | 'reveal';
-interface State { code: string; phase: Phase; round: number; product: [number, string, number?] | null; players: Player[] }
+interface State { code: string; phase: Phase; round: number; product: [number, string, number?, string?] | null; players: Player[] }
 
 const PREFIX = 'guess-the-car-price-';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
@@ -126,7 +126,7 @@ function render(s: State) {
       else navigator.clipboard?.writeText(url).then(done, () => prompt('Copy this link', url));
     };
   } else if (s.phase === 'ask') {
-    el().innerHTML = `${head(s.round + 1, s.round, s.product![1])}
+    el().innerHTML = `${head(s.round + 1, s.round, s.product![0], s.product![1])}
       ${mine?.done ? '<p class="hint">Locked in. Waiting for the others…</p>' : `<form id="oform" class="row"><input class="pin" id="oguess" inputmode="decimal" autocomplete="off" placeholder="0,00 €" aria-label="Your guess in euros"><button class="big">Lock in</button></form>`}
       <div id="oplayers">${playerList(s)}</div><div class="row">${hostBtn('oreveal', 'Reveal now')}${leave}</div>`;
     const f = document.getElementById('oform');
