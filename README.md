@@ -44,3 +44,8 @@ Car photos: `npm run photos` writes `public/photos.json` (the deploy does this a
 subcategory and writes about 1000 products with price, name and image URL to `src/data/prices.json`. Prices are a
 snapshot from the day it ran; re-run and redeploy to refresh them. Each device remembers the products it has played
 and deals unseen ones first.
+
+### TV shows
+
+`npm run shows` (about 10 minutes, no key) takes the 300 most popular English-language series on [TVmaze](https://www.tvmaze.com)
+(data CC BY-SA) with six episode stills each and writes `src/data/shows.json`. The frames are loaded from TVmaze's image host.

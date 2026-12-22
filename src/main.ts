@@ -2,6 +2,7 @@ import './style.css';
 import { CATS } from './data/cars';
 import { FOOTBALL } from './data/football';
 import { MILITARY } from './data/military';
+import { TV } from './data/tv';
 import { drawQuestion, questionPool, subtitle, title, type Difficulty, type Question } from './questions';
 import { photo, wikiUrl } from './photos';
 import { hlSetup, leaveOnline, quizSetup, rareSetup } from './online';
@@ -33,7 +34,7 @@ for (const k of ['sound', 'confirm', 'timer'] as (keyof Options)[]) {
   el.onchange = () => { OPT[k] = el.checked; save('carOpts', OPT); };
 }
 
-const MODES = [['Cars', 'A millionaire-style quiz for car people', null], ['Football', 'A millionaire-style quiz for football fans', FOOTBALL], ['Military', 'Miljonäärivisa tuleville varusmiehille', MILITARY]] as const;
+const MODES = [['Cars', 'A millionaire-style quiz for car people', null], ['Football', 'A millionaire-style quiz for football fans', FOOTBALL], ['Military', 'Miljonäärivisa tuleville varusmiehille', MILITARY], ['TV shows', 'Guess the TV show from one frame', TV]] as const;
 let mode = Number(load('carMode', 0)) % MODES.length; // older saves hold a boolean: true = football
 // Military mode is in Finnish: L(english, finnish) picks the UI text. Skipped: an i18n library, tooltips.
 const L = (en: string, fi: string) => mode === 2 ? fi : en;
@@ -53,10 +54,10 @@ $('games').onclick = e => {
   else if (m) { mode = Number(m); save('carMode', mode); show('menu'); }
 };
 
-const carKeys = () => Object.keys(CATS).filter(k => !(k in FOOTBALL) && !(k in MILITARY));
+const carKeys = () => Object.keys(CATS).filter(k => !(k in FOOTBALL) && !(k in MILITARY) && !(k in TV));
 const openOnline = (m: number) => {
   show('price');
-  quizSetup(m, m === 1 ? Object.keys(FOOTBALL) : m === 2 ? Object.keys(MILITARY) : ['All', ...carKeys()], MODES[m][0]);
+  quizSetup(m, MODES[m][2] ? Object.keys(MODES[m][2]!) : ['All', ...carKeys()], MODES[m][0]);
   $('sub').textContent = MODES[m][0] + ' online';
 };
 const openHl = () => { show('price'); hlSetup(); $('sub').textContent = 'Higher or lower'; };

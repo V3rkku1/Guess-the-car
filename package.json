@@ -8,7 +8,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "prices": "node scripts/prices.mjs",
-    "photos": "esbuild scripts/photos.ts --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/photos.mjs && node node_modules/.cache/photos.mjs"
+    "photos": "esbuild scripts/photos.ts --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/photos.mjs && node node_modules/.cache/photos.mjs",
+    "shows": "node scripts/shows.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

@@ -3,6 +3,7 @@
 // Trivia: "question|correct|wrong|wrong|wrong", t2 = medium, t3 = hard.
 import { FOOTBALL } from './football';
 import { MILITARY } from './military';
+import { TV } from './tv';
 
 export interface Category {
   code: string; // short badge shown on the menu, like a number plate
@@ -11,6 +12,7 @@ export interface Category {
   brands?: string[];
   pick?: string[];
   series?: string;
+  shows?: string; // TV show frame questions for these genres ("A|B"), '' = every show
   insignia?: string[][]; // rank picture questions: one group per difficulty, "Rank" (image "Rank M05.svg") or "Rank=File.svg"
   t1?: string[]; // easy trivia, only for trivia-only categories (no brands/pick/series)
   t2: string[];
@@ -594,5 +596,6 @@ export const CATS: Record<string, Category> = {
     'Proton is the national car brand of which country?|Malaysia|Indonesia|Thailand|Philippines',
     'Which Croatian company makes the Nevera hypercar?|Rimac|Togg|Spyker|Tatra']},
   ...FOOTBALL,
-  ...MILITARY
+  ...MILITARY,
+  ...TV,
 };

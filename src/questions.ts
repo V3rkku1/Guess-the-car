@@ -2,6 +2,7 @@ import { CATS } from './data/cars';
 import { IMPORTED } from './data/imported';
 import { SERIES } from './data/series';
 import { photo } from './photos';
+import SHOWS from './data/shows.json';
 import { rnd, shuffle } from './util';
 
 export interface Question {
@@ -61,10 +62,26 @@ const insigniaOf = (cat: string, d: Difficulty): Question[] => {
   return g.map(([r, file = `${r} M05.svg`]) => ({q: 'Mikä sotilasarvo tämä on?', a: r, opts: [r, ...shuffle(ranks.filter(x => x !== r)).slice(0, 3)],
     pic: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replace(/ /g, '_'))}?width=300`}));
 };
-const triviaOnly = (cat: string) => cat !== 'All' && !CATS[cat].brands && !CATS[cat].pick && !CATS[cat].series;
+const triviaOnly = (cat: string) => cat !== 'All' && !CATS[cat].brands && !CATS[cat].pick && !CATS[cat].series && CATS[cat].shows === undefined;
+
+// TV shows, most popular first: [name, premiere year, "Genre/Genre", ...frame paths on TVmaze's image host].
+type Show = [string, number, string, ...string[]];
+const FRAME = 'https://static.tvmaze.com/uploads/images/original_untouched/';
+const showsOf = (cat: string) => { const g = CATS[cat].shows!.split('|').filter(Boolean); return (SHOWS as Show[]).filter((s, i, all) => (!g.length || s[2].split('/').some(x => g.includes(x))) && all.findIndex(x => x[0] === s[0]) === i); };
+// TVmaze's popularity order is rough, so: easy = the more popular half, medium = all, hard = the other half.
+// Wrong options share a genre when they can.
+function showPool(cat: string, d: Difficulty): Question[] {
+  const list = showsOf(cat), half = Math.ceil(list.length / 2);
+  return (d === 1 ? list.slice(0, half) : d === 3 ? list.slice(half) : list).map(s => {
+    const others = list.filter(x => x[0] !== s[0]), same = others.filter(x => x[2].split('/')[0] === s[2].split('/')[0]);
+    const wrong = [...new Set([...shuffle(same), ...shuffle(others)].map(x => x[0]))].slice(0, 3), frames = s.slice(3) as string[];
+    return {q: 'Which TV show is this frame from?', a: s[0], opts: [s[0], ...wrong], pic: FRAME + frames[rnd(frames.length)]};
+  });
+}
 
 export const title = (cat: string) => cat === 'All' ? 'All cars' : CATS[cat].title ?? cat + ' cars';
 export const subtitle = (cat: string) => {
+  if (CATS[cat]?.shows !== undefined) return `${showsOf(cat).length} shows`;
   const key = CATS[cat]?.series;
   if (key) { const l = SERIES[key].list; return `${new Set(l.map(c => c.name)).size} world champions · ${l[0].y}–${l.at(-1)!.y}`; }
   if (triviaOnly(cat)) return `${([1, 2, 3] as const).reduce((n, d) => n + (CATS[cat][`t${d}`]?.length ?? 0) + (CATS[cat].insignia?.[d - 1]?.length ?? 0), 0)} questions`;
@@ -100,6 +117,7 @@ function champPool(cat: string, d: Difficulty): Question[] {
 }
 
 export function questionPool(cat: string, d: Difficulty): Question[] {
+  if (CATS[cat]?.shows !== undefined) return showPool(cat, d);
   if (CATS[cat]?.series) return champPool(cat, d);
   if (triviaOnly(cat)) return [...triviaOf([cat], d), ...insigniaOf(cat, d)];
   const cats = cat === 'All' ? Object.keys(CATS).filter(k => !CATS[k].series && !triviaOnly(k)) : [cat];
