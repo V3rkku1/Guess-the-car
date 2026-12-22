@@ -221,7 +221,6 @@ select.pin { cursor: pointer; min-width: 14em; }
 .hstage { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: end; height: 420px; margin: 8px 0 0; padding-top: 40px; border-bottom: 2px solid var(--ink); touch-action: none; user-select: none; cursor: ns-resize; overflow: hidden; }
 .hcol { position: relative; display: flex; justify-content: center; align-items: flex-end; height: 100%; }
 .hobj { display: flex; align-items: flex-end; justify-content: center; line-height: 1; transition: height .05s; }
-.hobj img { height: 100%; max-width: 40vw; object-fit: contain; object-position: bottom; }
 #hyou { outline: 1px dashed var(--muted); outline-offset: 2px; }
 .hline { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--muted); }
 .hline.me { border-color: var(--acc); }
@@ -230,3 +229,5 @@ select.pin { cursor: pointer; min-width: 14em; }
 .hcap p { margin: 8px 0; color: var(--muted); }
 .hcap b { display: block; color: var(--ink); font-size: 1.4rem; }
 #hrange { flex: 1; min-width: 200px; accent-color: var(--acc); }
+.hobj { filter: brightness(0) invert(.92); } /* emoji as a plain silhouette */
+:root[data-theme=light] .hobj { filter: brightness(0); }

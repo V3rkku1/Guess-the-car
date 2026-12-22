@@ -1,4 +1,3 @@
-import { HEIGHTS } from './data/heights';
 import { CATS } from './data/cars';
 import { IMPORTED } from './data/imported';
 import { SERIES } from './data/series';
@@ -224,5 +223,4 @@ function oddPool(only: string, d: Difficulty): Question[] {
 export const photoTitles = () => [...new Set([
   ...BRANDS.flatMap(b => b.models.map(m => `${b.brand} ${m}`)),
   ...Object.values(SERIES).flatMap(s => s.list.map(c => s.wiki?.[c.name] ?? c.name)),
-  ...HEIGHTS.map(t => t[3] ?? t[0]),
 ])];

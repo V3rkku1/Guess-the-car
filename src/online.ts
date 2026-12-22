@@ -265,7 +265,7 @@ function heightHtml(s: State, mine?: Player) {
   const [ref, obj] = (s.h ?? []).map(i => HEIGHTS[Number(i)]), done = s.phase === 'reveal', of = Number(s.rounds);
   if (!ref || !obj) return '<p class="perror">This lobby runs a different version of the game. Reload the page.</p>';
   const truth = obj[1] / ref[1] * PX, px = done ? truth : myPx;
-  const box = (t: typeof ref, h: number, id = '') => `<div class="hobj"${id} data-wiki="${esc(t[3] ?? t[0])}" style="height:${h}px;font-size:${h * .85}px">${t[2]}</div>`;
+  const box = (t: typeof ref, h: number, id = '') => `<div class="hobj"${id} style="height:${h}px;font-size:${h * .85}px">${t[2]}</div>`;
   const line = (p: Player) => typeof p.guess === 'number' ? `<i class="hline${p.key === me ? ' me' : ''}" style="bottom:${Math.min(MAX + 20, p.guess / ref[1] * PX)}px"><span>${esc(p.name)}</span></i>` : '';
   const off = (g?: number | null) => typeof g !== 'number' ? 'no guess' : `${g > obj[1] ? '+' : '−'}${Math.round(Math.abs(g - obj[1]) / obj[1] * 100)}%`;
   return `<div class="prog"><i style="width:${(s.round + Number(done)) / of * 100}%"></i></div><p class="qlabel">Round ${s.round + 1} of ${of}</p>
@@ -277,7 +277,7 @@ function heightHtml(s: State, mine?: Player) {
     : mine?.done ? '<p class="hint">Locked in. Waiting for the others…</p>'
     : `<form id="hform" class="row"><input type="range" id="hrange" min="10" max="${MAX}" value="${myPx}" aria-label="Height of ${esc(obj[0])}"><button class="big">Lock in</button></form><p class="hint">Drag the right one up or down, or use the slider.</p>`}`;
 }
-// Drag on the stage or move the slider; photos replace the emoji when Wikipedia has one.
+// Drag on the stage or move the slider.
 function heightControls(s: State) {
   const ref = HEIGHTS[Number(s.h![0])], you = $('hyou'), range = $<HTMLInputElement>('hrange'), stage = $('hstage');
   const set = (px: number) => {
@@ -291,9 +291,6 @@ function heightControls(s: State) {
   stage.onpointermove = e => { if (stage.hasPointerCapture(e.pointerId)) drag(e); };
   $('hform').onsubmit = e => { e.preventDefault(); send({t: 'guess', v: myPx / PX * ref[1]}); };
 }
-const heightPhotos = () => el().querySelectorAll<HTMLElement>('.hobj[data-wiki]').forEach(d => photo(d.dataset.wiki!).then(src => {
-  if (src && d.isConnected) d.innerHTML = `<img src="${esc(src)}" alt="">`;
-}));
 
 function hlHtml(s: State, mine?: Player) {
   const pair = s.pair!, of = Number(s.rounds), done = s.phase === 'reveal', mp = done ? mine?.pick : myPick;
@@ -431,7 +428,6 @@ function render(s: State) {
     }
   }
   $('oleave').onclick = () => fail('');
-  if (s.kind === 'height' && s.phase !== 'lobby') heightPhotos();
   if (isHost) {
     document.getElementById('ostart')?.addEventListener('click', start);
     document.getElementById('oreveal')?.addEventListener('click', reveal);
