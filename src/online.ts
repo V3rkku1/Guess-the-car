@@ -1,6 +1,7 @@
 import type { DataConnection, Peer } from 'peerjs';
 import { board, countUp, partner, el, esc, eur, flag, head, image, loadProducts, parseGuess, pickProducts, priceSetup, revealHtml, scoreRound, type Player, type Product } from './price';
 import { photo } from './photos';
+import { MODES, catsOf } from './data/modes';
 import { drawQuestion, title, type Difficulty } from './questions';
 import { PROMPTS, match } from './rare';
 import { SFX } from './sound';
@@ -13,7 +14,7 @@ import { $, rnd, shuffle } from './util';
 // shortcut: public PeerJS server + its free TURN relay, fine for casual play; host our own if it gets unreliable.
 type Phase = 'lobby' | 'ask' | 'reveal';
 type Kind = 'price' | 'hl' | 'quiz' | 'rare';
-interface Quiz { q: string; opts: string[]; src?: string; a?: number }
+interface Quiz { q: string; opts: string[]; src?: string; a?: number; why?: string }
 interface State { kind: Kind; cat: string; name: string; code: string; phase: Phase; round: number; rounds: number; timer: number; left: number | null;
   product: [number, string, number?, string?] | null; quiz: Quiz | null; rare: {p: number; gem?: number} | null; pair: [number, string, number?][] | null; players: Player[] }
 
@@ -21,20 +22,20 @@ const PREFIX = 'guess-the-car-price-';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
 let peer: Peer | null = null, me = '', shown = '', seenPlayers = 0, last: State | null = null, myPick = -1, myWords: number[] = [];
 // Which setup screen we came from: Guess the price, or a quiz mode with its categories.
-let kind: Kind = 'price', quizOf = {mode: 0, cats: ['All'], name: 'Cars'};
+let kind: Kind = 'price', quizMode = 0;
 // Host only.
-let isHost = false, players: Player[] = [], items: Product[] = [], used = new Set<string>(), answer = 0, loading = false; // answer = right option, or the gem in Rare finds
+let isHost = false, players: Player[] = [], items: Product[] = [], used = new Set<string>(), answer = 0, why = '', loading = false; // answer = right option, or the gem in Rare finds
 let st: Omit<State, 'players'>, tick: ReturnType<typeof setInterval> | undefined;
 const conns = new Map<string, DataConnection>();
 
 export function leaveOnline() { clearInterval(tick); peer?.destroy(); peer = null; conns.clear(); isHost = false; shown = ''; seenPlayers = 0; last = null; }
-const fail = (msg: string) => { if (peer) kind === 'quiz' ? quizSetup(quizOf.mode, quizOf.cats, quizOf.name, msg) : kind === 'rare' ? rareSetup(msg) : kind === 'hl' ? hlSetup(msg) : priceSetup(msg); };
-const joinUrl = (code: string) => `${location.origin}${location.pathname}?join=${code}&g=${kind === 'quiz' ? quizOf.mode : kind}`;
+const fail = (msg: string) => { if (peer) kind === 'quiz' ? quizSetup(quizMode, msg) : kind === 'rare' ? rareSetup(msg) : kind === 'hl' ? hlSetup(msg) : priceSetup(msg); };
+const joinUrl = (code: string) => `${location.origin}${location.pathname}?join=${code}&g=${kind === 'quiz' ? quizMode : kind}`;
 
-export function quizSetup(mode: number, cats: string[], name: string, error = '') {
+export function quizSetup(mode: number, error = '') {
   leaveOnline();
-  quizOf = {mode, cats, name};
-  el().innerHTML = `<div class="phero"><div><h2 class="hello">${esc(name)} online</h2>
+  quizMode = mode;
+  el().innerHTML = `<div class="phero"><div><h2 class="hello">${esc(MODES[mode][0])} online</h2>
     <p class="intro">Everyone gets the same questions on their own phone. A right answer scores 100 points and the fastest right answer 50 more.</p></div></div>
     <div class="pmode" id="online"></div>`;
   onlineSetup(error, 'quiz');
@@ -90,12 +91,8 @@ async function host(name: string) {
   peer.on('open', () => {
     isHost = true; me = 'host';
     players = [{key: 'host', name, score: 0}];
-    const cat = quizOf.cats[0];
-    const base = {kind, code, phase: 'lobby' as Phase, round: 0, left: null, product: null, quiz: null, rare: null, pair: null};
-    st = kind === 'price' ? {...base, cat: '', name: 'Guess the price', rounds: 10, timer: 0}
-      : kind === 'rare' ? {...base, cat: '', name: 'Rare finds', rounds: 5, timer: 60}
-      : kind === 'hl' ? {...base, cat: '', name: 'Higher or lower', rounds: 10, timer: 0}
-      : {...base, cat, name: catName(cat), rounds: 15, timer: 0};
+    st = {kind, code, phase: 'lobby', round: 0, left: null, product: null, quiz: null, rare: null, pair: null, cat: '', name: '', rounds: 0, timer: 0};
+    pickGame(kind === 'quiz' ? `${quizMode}:${catsOf(quizMode)[0]}` : kind);
     sync();
   });
   peer.on('connection', c => {
@@ -103,7 +100,21 @@ async function host(name: string) {
     c.on('close', () => { conns.delete(c.peer); players = players.filter(p => p.key !== c.peer); if (!allDone()) sync(); });
   });
 }
-const catName = (cat: string) => `${quizOf.name}: ${title(cat)}`;
+// One lobby, any game: the host switches between them. Quiz games are "mode:category".
+const GAMES = {price: ['Guess the price', 10, 0], hl: ['Higher or lower', 10, 0], rare: ['Rare finds', 5, 60]} as const;
+async function pickGame(v: string) {
+  const [m, cat] = v.split(':');
+  if (cat !== undefined && MODES[Number(m)] && catsOf(Number(m)).includes(cat)) {
+    quizMode = Number(m);
+    Object.assign(st, {kind: 'quiz', cat, name: `${MODES[quizMode][0]}: ${title(cat)}`, rounds: 15, timer: 0});
+  } else if (v in GAMES) {
+    const [name, rounds, timer] = GAMES[v as keyof typeof GAMES];
+    Object.assign(st, {kind: v, cat: '', name, rounds, timer});
+    if (v !== 'rare') await loadProducts().catch(() => {});
+  } else return;
+  kind = st.kind;
+  sync();
+}
 
 // Messages from guests are untrusted: clamp names and numbers.
 function onMessage(key: string, d: Record<string, unknown>, c?: DataConnection) {
@@ -146,7 +157,7 @@ async function ask() {
       const {q, src} = await drawQuestion(st.cat, d, used);
       const pic = src ?? (q.img ? await Promise.race([photo(q.img), new Promise<undefined>(r => setTimeout(r, 2500))]) : undefined);
       if (!isHost) return; // left while loading
-      answer = q.opts.indexOf(q.a);
+      answer = q.opts.indexOf(q.a); why = q.why ?? '';
       st.quiz = {q: q.q, opts: q.opts, src: pic};
     } else if (st.kind === 'rare') {
       const free = PROMPTS.map((_, i) => i).filter(i => !used.has('r' + i)), i = free.length ? free[rnd(free.length)] : rnd(PROMPTS.length);
@@ -181,7 +192,7 @@ function reveal() {
     return sync();
   }
   if (st.kind === 'hl') st.pair = items.slice(st.round * 2, st.round * 2 + 2).map(p => [p[0], p[1], p[2]]);
-  else st.quiz!.a = answer;
+  else Object.assign(st.quiz!, {a: answer, why});
   const right = players.filter(p => p.pick === answer), first = Math.min(...right.map(p => p.at!));
   for (const p of players) { p.best = p.pick === answer && p.at === first; p.pts = p.pick === answer ? 100 + (p.best ? 50 : 0) : 0; p.score += p.pts; }
   sync();
@@ -248,7 +259,7 @@ function quizHtml(s: State, mine?: Player) {
     ${src ? `<div class="photo"><img src="${esc(src)}" alt="" onerror="this.parentNode.remove()"></div>` : ''}
     <p class="qlabel">Question ${s.round + 1} of ${of}</p><h2 class="q">${esc(q.q)}</h2>
     <div class="answers">${q.opts.map((o, i) => `<button class="ans${cls(i)}" data-i="${i}"${done || mine?.done ? ' disabled' : ''}><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>
-    ${done ? pickResults(s, q.opts, a) : ''}`;
+    ${done && q.why ? `<p class="why">${esc(q.why)}</p>` : ''}${done ? pickResults(s, q.opts, a) : ''}`;
 }
 
 function rareHtml(s: State, mine?: Player) {
@@ -273,7 +284,7 @@ function render(s: State) {
   if (s.phase === 'lobby' && s.players.length > seenPlayers && seenPlayers) SFX.life(); // someone joined
   seenPlayers = s.players.length;
   $('sub').textContent = s.name;
-  const key = [s.phase, s.round, mine?.done, s.rounds, s.timer, s.cat].join('|');
+  const key = [s.phase, s.round, mine?.done, s.rounds, s.timer, s.kind, s.cat].join('|');
   // Same screen: only refresh the player list and top bar so a half-typed guess survives.
   if (key === shown && $('oplayers')) {
     $('oplayers').innerHTML = s.phase === 'reveal' ? '' : playerList(s);
@@ -289,7 +300,9 @@ function render(s: State) {
   if (s.phase === 'lobby') {
     const pick = (id: string, label: string, opts: number[], cur: number, text: (n: number) => string) =>
       `<div class="opt"><span>${label}</span>${opts.map(n => `<button class="chip" data-${id}="${n}" aria-pressed="${n === cur}">${text(n)}</button>`).join('')}</div>`;
-    const cats = isHost && s.kind === 'quiz' ? `<div class="opt"><span>Category</span><select class="pin" id="ocat">${quizOf.cats.map(k => `<option value="${esc(k)}"${k === s.cat ? ' selected' : ''}>${esc(title(k))}</option>`).join('')}</select></div>` : '';
+    const cur = s.kind === 'quiz' ? `${quizMode}:${s.cat}` : s.kind, opt = (v: string, t: string) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
+    const cats = isHost ? `<div class="opt"><span>Game</span><select class="pin" id="ocat"><optgroup label="Party games">${Object.entries(GAMES).map(([k, [n]]) => opt(k, n)).join('')}</optgroup>
+      ${MODES.map(([n], m) => `<optgroup label="${esc(n)}">${catsOf(m).map(c => opt(`${m}:${c}`, title(c))).join('')}</optgroup>`).join('')}</select></div>` : '';
     el().innerHTML = `<div class="olobby"><div class="ticket"><p class="qlabel">Invite code</p><p class="pcode">${esc(s.code)}</p>
       <button class="big alt" id="ocopy">Copy invite link</button></div>
       <div><h3 class="group">${esc(s.name)} · players, up to 8</h3><div id="oplayers">${playerList(s)}</div>
@@ -303,7 +316,7 @@ function render(s: State) {
       sync();
     });
     const sel = document.getElementById('ocat') as HTMLSelectElement | null;
-    if (sel) sel.onchange = () => { st.cat = sel.value; st.name = catName(sel.value); sync(); };
+    if (sel) sel.onchange = () => pickGame(sel.value);
     $('ocopy').onclick = () => {
       const url = joinUrl(s.code), done = () => { $('ocopy').textContent = 'Link copied'; };
       if (navigator.share) navigator.share({text: `Join my ${s.name} game`, url}).catch(() => {});
@@ -343,7 +356,7 @@ function render(s: State) {
     el().querySelectorAll<HTMLButtonElement>('.ans').forEach(b => b.onclick = () => { myPick = Number(b.dataset.i); SFX.sel(); send({t: 'pick', v: myPick}); });
   } else {
     const end = s.round + 1 === of;
-    const next = hostBtn('onext', end ? 'Play again' : `Next ${unit.slice(0, -1)} →`);
+    const next = hostBtn('onext', end ? 'Play again' : `Next ${unit.slice(0, -1)} →`) + (isHost ? '<button class="big alt" id="oback">Change game</button>' : '');
     if (price) {
       const [id, name, cost] = s.product!;
       el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>` + revealHtml(s.round + 1, of, id, name, Number(cost), s.players) + `<div id="oplayers"></div>${waiting}<div class="row">${next}${leave}</div>`;
@@ -363,6 +376,7 @@ function render(s: State) {
   if (isHost) {
     document.getElementById('ostart')?.addEventListener('click', start);
     document.getElementById('oreveal')?.addEventListener('click', reveal);
+    document.getElementById('oback')?.addEventListener('click', () => { if (loading) return; clearInterval(tick); st.phase = 'lobby'; st.left = null; sync(); }); // same players, pick another game
     document.getElementById('onext')?.addEventListener('click', () => { if (loading) return; if (st.round + 1 === st.rounds) start(); else { st.round++; ask(); } });
   }
 }

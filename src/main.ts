@@ -1,8 +1,6 @@
 import './style.css';
 import { CATS } from './data/cars';
-import { FOOTBALL } from './data/football';
-import { MILITARY } from './data/military';
-import { TV } from './data/tv';
+import { MODES, carKeys } from './data/modes';
 import { drawQuestion, questionPool, subtitle, title, type Difficulty, type Question } from './questions';
 import { photo, wikiUrl } from './photos';
 import { hlSetup, leaveOnline, quizSetup, rareSetup } from './online';
@@ -34,7 +32,6 @@ for (const k of ['sound', 'confirm', 'timer'] as (keyof Options)[]) {
   el.onchange = () => { OPT[k] = el.checked; save('carOpts', OPT); };
 }
 
-const MODES = [['Cars', 'A millionaire-style quiz for car people', null], ['Football', 'A millionaire-style quiz for football fans', FOOTBALL], ['Military', 'Miljonäärivisa tuleville varusmiehille', MILITARY], ['TV shows', 'Guess the TV show from one frame', TV]] as const;
 let mode = Number(load('carMode', 0)) % MODES.length; // older saves hold a boolean: true = football
 // Military mode is in Finnish: L(english, finnish) picks the UI text. Skipped: an i18n library, tooltips.
 const L = (en: string, fi: string) => mode === 2 ? fi : en;
@@ -54,10 +51,9 @@ $('games').onclick = e => {
   else if (m) { mode = Number(m); save('carMode', mode); show('menu'); }
 };
 
-const carKeys = () => Object.keys(CATS).filter(k => !(k in FOOTBALL) && !(k in MILITARY) && !(k in TV));
 const openOnline = (m: number) => {
   show('price');
-  quizSetup(m, MODES[m][2] ? Object.keys(MODES[m][2]!) : ['All', ...carKeys()], MODES[m][0]);
+  quizSetup(m);
   $('sub').textContent = MODES[m][0] + ' online';
 };
 const openHl = () => { show('price'); hlSetup(); $('sub').textContent = 'Higher or lower'; };
@@ -138,6 +134,7 @@ const lock = (on: boolean) => {
 };
 const reveal = () => buttons().forEach(b => { if (text(b) === cur().a) b.classList.add('ok'); });
 const learn = () => {
+  if (cur().why) return `<p>${cur().why}</p>`;
   const t = cur().pic ?? cur().img;
   return t && !t.startsWith('https://') ? `<p><a href="${wikiUrl(t)}" target="_blank" rel="noopener">Read about the ${t} on Wikipedia →</a></p>` : '';
 };
@@ -163,6 +160,7 @@ function answer(btn: HTMLButtonElement) {
   setTimeout(() => {
     const right = text(btn) === cur().a;
     reveal();
+    $('status').textContent = cur().why ?? '';
     if (!right) btn.classList.add('bad');
     if (right) SFX.ok(); else SFX.bad();
     setTimeout(() => {

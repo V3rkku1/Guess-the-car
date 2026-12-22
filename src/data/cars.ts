@@ -3,6 +3,7 @@
 // Trivia: "question|correct|wrong|wrong|wrong", t2 = medium, t3 = hard.
 import { FOOTBALL } from './football';
 import { MILITARY } from './military';
+import { ODD } from './odd';
 import { TV } from './tv';
 
 export interface Category {
@@ -12,6 +13,7 @@ export interface Category {
   brands?: string[];
   pick?: string[];
   series?: string;
+  odd?: string; // odd-one-out questions from these generators, '' = all
   shows?: string; // TV show frame questions for these genres ("A|B"), '' = every show
   insignia?: string[][]; // rank picture questions: one group per difficulty, "Rank" (image "Rank M05.svg") or "Rank=File.svg"
   t1?: string[]; // easy trivia, only for trivia-only categories (no brands/pick/series)
@@ -598,4 +600,5 @@ export const CATS: Record<string, Category> = {
   ...FOOTBALL,
   ...MILITARY,
   ...TV,
+  ...ODD,
 };

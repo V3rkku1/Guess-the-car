@@ -11,6 +11,7 @@ export interface Question {
   opts: string[];
   pic?: string; // Wikipedia title whose photo IS the question
   img?: string; // Wikipedia title for an optional illustration
+  why?: string; // shown after the answer (odd one out)
 }
 export interface Brand { brand: string; country: string; cat: string; models: string[] }
 export type Difficulty = 1 | 2 | 3;
@@ -62,7 +63,7 @@ const insigniaOf = (cat: string, d: Difficulty): Question[] => {
   return g.map(([r, file = `${r} M05.svg`]) => ({q: 'Mikä sotilasarvo tämä on?', a: r, opts: [r, ...shuffle(ranks.filter(x => x !== r)).slice(0, 3)],
     pic: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replace(/ /g, '_'))}?width=300`}));
 };
-const triviaOnly = (cat: string) => cat !== 'All' && !CATS[cat].brands && !CATS[cat].pick && !CATS[cat].series && CATS[cat].shows === undefined;
+const triviaOnly = (cat: string) => cat !== 'All' && !CATS[cat].brands && !CATS[cat].pick && !CATS[cat].series && CATS[cat].shows === undefined && CATS[cat].odd === undefined;
 
 // TV shows, most popular first: [name, premiere year, "Genre/Genre", ...frame paths on TVmaze's image host].
 type Show = [string, number, string, ...string[]];
@@ -82,6 +83,7 @@ function showPool(cat: string, d: Difficulty): Question[] {
 export const title = (cat: string) => cat === 'All' ? 'All cars' : CATS[cat].title ?? cat + ' cars';
 export const subtitle = (cat: string) => {
   if (CATS[cat]?.shows !== undefined) return `${showsOf(cat).length} shows`;
+  if (CATS[cat]?.odd !== undefined) return 'Generated, never the same twice';
   const key = CATS[cat]?.series;
   if (key) { const l = SERIES[key].list; return `${new Set(l.map(c => c.name)).size} world champions · ${l[0].y}–${l.at(-1)!.y}`; }
   if (triviaOnly(cat)) return `${([1, 2, 3] as const).reduce((n, d) => n + (CATS[cat][`t${d}`]?.length ?? 0) + (CATS[cat].insignia?.[d - 1]?.length ?? 0), 0)} questions`;
@@ -118,6 +120,7 @@ function champPool(cat: string, d: Difficulty): Question[] {
 
 export function questionPool(cat: string, d: Difficulty): Question[] {
   if (CATS[cat]?.shows !== undefined) return showPool(cat, d);
+  if (CATS[cat]?.odd !== undefined) return oddPool(CATS[cat].odd!, d);
   if (CATS[cat]?.series) return champPool(cat, d);
   if (triviaOnly(cat)) return [...triviaOf([cat], d), ...insigniaOf(cat, d)];
   const cats = cat === 'All' ? Object.keys(CATS).filter(k => !CATS[k].series && !triviaOnly(k)) : [cat];
@@ -169,6 +172,51 @@ export async function drawQuestion(cat: string, d: Difficulty, used: Set<string>
   q = {...q, opts: shuffle(q.opts)};
   console.assert(new Set(q.opts).size === 4 && q.opts.includes(q.a), 'bad question', q);
   return {q, src};
+}
+
+// Odd one out: three share something, the fourth does not. Easy = well-known things, hard = obscure ones.
+const pick = <T>(a: readonly T[], n: number) => shuffle(a).slice(0, n);
+const decade = (y: number) => Math.floor(y / 10) * 10;
+const the = (c: string) => /^(USA|United|Netherlands|Czech)/.test(c) ? 'the ' + c : c;
+function oddPool(only: string, d: Difficulty): Question[] {
+  const qs: Question[] = [], add = (three: string[], one: string | undefined, why: string) => {
+    if (one && three.length === 3 && new Set([one, ...three]).size === 4) qs.push({q: 'Which is the odd one out?', a: one, opts: [one, ...three], why});
+  };
+  const known = BRANDS.filter(b => curatedBrands.has(b.brand));
+  for (let n = 0; n < 30; n++) {
+    if (!only || only === 'cars') {
+      if (d === 1) { // three brands from one country
+        const c = pick(COUNTRIES.filter(c => known.filter(b => b.country === c).length >= 3), 1)[0];
+        add(pick(known.filter(b => b.country === c), 3).map(b => b.brand), pick(known.filter(b => b.country !== c), 1)[0]?.brand, `The others are from ${the(c)}.`);
+      } else { // three models of one brand; hard = models from the big imported list
+        const pool = (b: Brand) => b.models.filter(m => curatedNames.has(m.toLowerCase()) === (d === 2));
+        const [b, o] = pick(BRANDS.filter(b => pool(b).length >= 3), 2);
+        add(pick(pool(b), 3), pick(o.models, 1)[0], `The others are ${b.brand} models; it is made by ${o.brand}.`);
+      }
+    }
+    if (!only || only === 'sport') {
+      const f1 = SERIES['Formula 1'].list, names = [...new Set(f1.map(c => c.name))];
+      if (d === 1) { // three F1 champions and a MotoGP or rally champion
+        const [k] = pick(['MotoGP', 'Rally'], 1), other = [...new Set(SERIES[k].list.map(c => c.name))].filter(x => !names.includes(x));
+        add(pick(names, 3), pick(other, 1)[0], `The others are Formula 1 world champions; it is a ${k} champion.`);
+      } else if (d === 2) { // three F1 champions from one country
+        const nat = SERIES['Formula 1'].nat, c = pick([...new Set(names.map(x => nat[x]))].filter(c => names.filter(x => nat[x] === c).length >= 3), 1)[0];
+        add(pick(names.filter(x => nat[x] === c), 3), pick(names.filter(x => nat[x] !== c), 1)[0], `The others are from ${the(c)}.`);
+      } else { // three F1 champions of one decade
+        const dec = (x: string) => new Set(f1.filter(c => c.name === x).map(c => decade(c.y))), dd = pick([...new Set(f1.map(c => decade(c.y)))], 1)[0];
+        add(pick(names.filter(x => dec(x).size === 1 && dec(x).has(dd)), 3), pick(names.filter(x => !dec(x).has(dd)), 1)[0], `The others won their titles in the ${dd}s.`);
+      }
+    }
+    if (!only || only === 'tv') {
+      const shows = (SHOWS as Show[]).slice(0, d === 3 ? undefined : 150), anim = (s: Show) => s[2].split('/').includes('Animation');
+      if (d === 1) add(pick(shows.filter(anim), 3).map(s => s[0]), pick(shows.filter(s => !anim(s)), 1)[0]?.[0], 'The others are animated.');
+      else { // three shows that started in the same decade
+        const dd = pick([...new Set(shows.map(s => decade(s[1])))].filter(x => shows.filter(s => decade(s[1]) === x).length >= 3), 1)[0];
+        add(pick(shows.filter(s => decade(s[1]) === dd), 3).map(s => s[0]), pick(shows.filter(s => decade(s[1]) !== dd), 1)[0]?.[0], `The others first aired in the ${dd}s.`);
+      }
+    }
+  }
+  return qs;
 }
 
 // Every Wikipedia title a question can ask a photo for (used to build public/photos.json).
