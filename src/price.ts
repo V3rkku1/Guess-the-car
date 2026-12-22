@@ -1,13 +1,13 @@
 import { leaveOnline, onlineSetup } from './online';
 import { SFX } from './sound';
 import { load, save } from './storage';
-import { $, shuffle } from './util';
+import { $, rnd, shuffle } from './util';
 
 // Online only (see online.ts). Prices and images come from `npm run prices`.
 export type Product = [id: number, name: string, price: number, image: string];
 // About 1000 products, in their own file that loads the first time someone opens this game.
 let PRODUCTS: Product[] = [];
-const loadProducts = async () => { if (!PRODUCTS.length) PRODUCTS = (await import('./data/prices.json')).default as unknown as Product[]; };
+export const loadProducts = async () => { if (!PRODUCTS.length) PRODUCTS = (await import('./data/prices.json')).default as unknown as Product[]; };
 // Each device remembers the products it has played and deals unseen ones first; once all are seen it starts over.
 export function pickProducts(n: number): Product[] {
   let seen = new Set(load<number[]>('priceSeen', []));
@@ -20,6 +20,11 @@ export function pickProducts(n: number): Product[] {
   picked.forEach(p => seen.add(p[0]));
   save('priceSeen', [...seen]);
   return picked;
+}
+// Higher or lower: a product 10 to 40% cheaper or dearer than a: close, but not a coin toss.
+export function partner(a: Product): Product {
+  const near = PRODUCTS.filter(p => { const r = Math.max(p[2], a[2]) / Math.min(p[2], a[2]); return r > 1.1 && r < 1.4; });
+  return near[rnd(near.length)] ?? PRODUCTS.find(p => p[2] !== a[2])!;
 }
 export const el = () => $('price');
 export const eur = (n: number) => Number(n).toLocaleString('fi', {style: 'currency', currency: 'EUR'});
@@ -44,12 +49,12 @@ export function scoreRound(ps: Player[], price: number) {
 }
 
 export const board = (ps: Player[], final = false) => {
-  const top = Math.max(1, ...ps.map(p => Number(p.score)));
-  return `<ol class="pboard${final ? ' final' : ''}">${[...ps].sort((a, b) => b.score - a.score)
+  const top = Math.max(1, ...ps.map(p => Number(p.score))), best = ps.filter(p => p.score === Math.max(...ps.map(p => p.score)));
+  return (final && ps.length > 1 ? `<p class="winner">${best.length > 1 ? 'A tie between ' : 'Winner: '}${best.map(p => esc(p.name)).join(' and ')}</p>` : '') + `<ol class="pboard${final ? ' final' : ''}">${[...ps].sort((a, b) => b.score - a.score)
     .map(p => `<li><span>${esc(p.name)}${flag(p)}</span><b>${Number(p.score)}</b><i style="width:${p.score / top * 100}%"></i></li>`).join('')}</ol>`;
 };
 // Images come from our own product list by id, never from another player, and load from Verkkokauppa's CDN.
-const image = (id: number) => PRODUCTS.find(p => p[0] === Number(id))?.[3];
+export const image = (id: number) => PRODUCTS.find(p => p[0] === Number(id))?.[3];
 export const head = (round: number, of: number, done: number, id: number, name: string, extra = '') => {
   const src = image(id);
   return `<div class="prog"><i style="width:${done / of * 100}%"></i></div><div class="pprod">

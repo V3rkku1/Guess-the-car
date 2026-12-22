@@ -50,9 +50,9 @@ main { max-width: 1200px; margin: 0 auto; padding: 40px 16px 64px; }
 
 /* Home */
 .hello { margin: 0 0 24px; font: 800 clamp(1.8rem, 5vw, 2.6rem)/1.1 Inter, sans-serif; letter-spacing: -.03em; }
-.games { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.games { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
 .game-card { cursor: pointer; display: flex; flex-direction: column; padding: 0 0 16px; text-align: left; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--card); transition: border-color .15s; }
-.game-card img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; margin-bottom: 14px; background: var(--panel); }
+.game-card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; margin-bottom: 14px; background: var(--panel); }
 .game-card img.white { object-fit: contain; padding: 16px; background: #fff; }
 .game-card:hover { border-color: var(--muted); }
 .game-card > span { padding: 0 16px; }
@@ -205,10 +205,15 @@ small.cheat { margin-left: 6px; padding: 1px 6px; border: 1px solid var(--red); 
 select.pin { cursor: pointer; min-width: 14em; }
 .olobby .hint { margin-top: 14px; }
 .photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.gart { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; margin-bottom: 14px; background: var(--panel); color: var(--acc); font-size: 5rem; }
+.gart { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; margin-bottom: 14px; background: var(--panel); color: var(--acc); font-size: 5rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
 .rchip { padding: 3px 10px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font-size: .88rem; }
 .rchip.rare::after { content: ' ★'; }
 .rchip.got { color: var(--ink); border-color: var(--muted); }
 .rchip.mine { background: var(--panel); font-weight: 600; }
 .rchip.gem { background: var(--acc); border-color: var(--acc); color: var(--on-acc); font-weight: 700; }
+.hl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hlcard { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+.hlcard .pimg { width: 100%; aspect-ratio: 4 / 3; }
+.hlprice { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; }
+.winner { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; }

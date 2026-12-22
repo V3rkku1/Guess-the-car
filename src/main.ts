@@ -4,7 +4,7 @@ import { FOOTBALL } from './data/football';
 import { MILITARY } from './data/military';
 import { drawQuestion, questionPool, subtitle, title, type Difficulty, type Question } from './questions';
 import { photo, wikiUrl } from './photos';
-import { leaveOnline, quizSetup, rareSetup } from './online';
+import { hlSetup, leaveOnline, quizSetup, rareSetup } from './online';
 import { priceSetup } from './price';
 import { SFX } from './sound';
 import { OPT, STATS, load, save, type Options } from './storage';
@@ -49,6 +49,7 @@ $('games').onclick = e => {
   const m = (e.target as Element).closest<HTMLElement>('[data-mode]')?.dataset.mode;
   if (m === 'price') { show('price'); priceSetup(); }
   else if (m === 'rare') openRare();
+  else if (m === 'hl') openHl();
   else if (m) { mode = Number(m); save('carMode', mode); show('menu'); }
 };
 
@@ -58,6 +59,7 @@ const openOnline = (m: number) => {
   quizSetup(m, m === 1 ? Object.keys(FOOTBALL) : m === 2 ? Object.keys(MILITARY) : ['All', ...carKeys()], MODES[m][0]);
   $('sub').textContent = MODES[m][0] + ' online';
 };
+const openHl = () => { show('price'); hlSetup(); $('sub').textContent = 'Higher or lower'; };
 const openRare = () => { show('price'); rareSetup(); $('sub').textContent = 'Rare finds'; };
 $('qonline').onclick = () => openOnline(mode);
 
@@ -281,8 +283,8 @@ function show(id: 'home' | 'menu' | 'play' | 'price') {
 }
 $('cats').onclick = e => { const b = (e.target as Element).closest<HTMLElement>('.cat'); if (b) start(b.dataset.cat!); };
 show('home');
-const invite = new URLSearchParams(location.search), g = invite.get('g'); // invite link: ?join=CODE&g=price, rare or a quiz mode number
-if (invite.has('join')) { if (g === 'rare') openRare(); else if (g !== null && g !== 'price' && MODES[Number(g)]) openOnline(Number(g)); else { show('price'); priceSetup(); } }
+const invite = new URLSearchParams(location.search), g = invite.get('g'); // invite link: ?join=CODE&g=price, hl, rare or a quiz mode number
+if (invite.has('join')) { if (g === 'rare') openRare(); else if (g === 'hl') openHl(); else if (g !== null && g !== 'price' && MODES[Number(g)]) openOnline(Number(g)); else { show('price'); priceSetup(); } }
 
 // Test hook for the Playwright smoke tests (dev server only).
 if (import.meta.env.DEV) Object.assign(window, {game: {start, questionPool, get S() { return S; }}});
