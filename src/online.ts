@@ -1,6 +1,7 @@
 import type { DataConnection, Peer } from 'peerjs';
 import { board, countUp, partner, el, esc, eur, flag, head, image, loadProducts, parseGuess, pickProducts, priceSetup, revealHtml, scoreRound, type Player, type Product } from './price';
 import { photo } from './photos';
+import { HEIGHTS } from './data/heights';
 import { MODES, catsOf } from './data/modes';
 import { drawQuestion, title, type Difficulty } from './questions';
 import { PROMPTS, match } from './rare';
@@ -13,23 +14,23 @@ import { $, rnd, shuffle } from './util';
 // reconnecting after a dropped connection.
 // shortcut: public PeerJS server + its free TURN relay, fine for casual play; host our own if it gets unreliable.
 type Phase = 'lobby' | 'ask' | 'reveal';
-type Kind = 'price' | 'hl' | 'quiz' | 'rare';
+type Kind = 'price' | 'hl' | 'height' | 'quiz' | 'rare';
 interface Quiz { q: string; opts: string[]; src?: string; a?: number; why?: string }
 interface State { kind: Kind; cat: string; name: string; code: string; phase: Phase; round: number; rounds: number; timer: number; left: number | null;
-  product: [number, string, number?, string?] | null; quiz: Quiz | null; rare: {p: number; gem?: number} | null; pair: [number, string, number?][] | null; players: Player[] }
+  product: [number, string, number?, string?] | null; quiz: Quiz | null; rare: {p: number; gem?: number} | null; pair: [number, string, number?][] | null; h: [number, number] | null; players: Player[] }
 
 const PREFIX = 'guess-the-car-price-';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
-let peer: Peer | null = null, me = '', shown = '', seenPlayers = 0, last: State | null = null, myPick = -1, myWords: number[] = [];
+let peer: Peer | null = null, me = '', shown = '', seenPlayers = 0, last: State | null = null, myPick = -1, myWords: number[] = [], myPx = 100;
 // Which setup screen we came from: Guess the price, or a quiz mode with its categories.
 let kind: Kind = 'price', quizMode = 0;
 // Host only.
-let isHost = false, players: Player[] = [], items: Product[] = [], used = new Set<string>(), answer = 0, why = '', loading = false; // answer = right option, or the gem in Rare finds
+let hPairs: [number, number][] = [], isHost = false, players: Player[] = [], items: Product[] = [], used = new Set<string>(), answer = 0, why = '', loading = false; // answer = right option, or the gem in Rare finds
 let st: Omit<State, 'players'>, tick: ReturnType<typeof setInterval> | undefined;
 const conns = new Map<string, DataConnection>();
 
 export function leaveOnline() { clearInterval(tick); peer?.destroy(); peer = null; conns.clear(); isHost = false; shown = ''; seenPlayers = 0; last = null; }
-const fail = (msg: string) => { if (peer) kind === 'quiz' ? quizSetup(quizMode, msg) : kind === 'rare' ? rareSetup(msg) : kind === 'hl' ? hlSetup(msg) : priceSetup(msg); };
+const fail = (msg: string) => { if (peer) kind === 'quiz' ? quizSetup(quizMode, msg) : kind === 'rare' ? rareSetup(msg) : kind === 'hl' ? hlSetup(msg) : kind === 'height' ? heightSetup(msg) : priceSetup(msg); };
 const joinUrl = (code: string) => `${location.origin}${location.pathname}?join=${code}&g=${kind === 'quiz' ? quizMode : kind}`;
 
 export function quizSetup(mode: number, error = '') {
@@ -49,6 +50,14 @@ export async function hlSetup(error = '') {
     <p class="intro">Two real products from Verkkokauppa.com with close prices. Pick the one that costs more. A right pick scores 100 points and the fastest right pick 50 more.</p></div></div>
     <div class="pmode" id="online"></div>`;
   onlineSetup(error, 'hl');
+}
+
+export function heightSetup(error = '') {
+  leaveOnline();
+  el().innerHTML = `<div class="phero"><div><h2 class="hello">Guess the height</h2>
+    <p class="intro">Two things side by side: the left one shows its real height. Drag the right one to the size you think it is. Spot on scores 100 points and the closest player 50 more.</p></div></div>
+    <div class="pmode" id="online"></div>`;
+  onlineSetup(error, 'height');
 }
 
 export function rareSetup(error = '') {
@@ -91,7 +100,7 @@ async function host(name: string) {
   peer.on('open', () => {
     isHost = true; me = 'host';
     players = [{key: 'host', name, score: 0}];
-    st = {kind, code, phase: 'lobby', round: 0, left: null, product: null, quiz: null, rare: null, pair: null, cat: '', name: '', rounds: 0, timer: 0};
+    st = {kind, code, phase: 'lobby', round: 0, left: null, product: null, quiz: null, rare: null, pair: null, h: null, cat: '', name: '', rounds: 0, timer: 0};
     pickGame(kind === 'quiz' ? `${quizMode}:${catsOf(quizMode)[0]}` : kind);
     sync();
   });
@@ -101,7 +110,7 @@ async function host(name: string) {
   });
 }
 // One lobby, any game: the host switches between them. Quiz games are "mode:category".
-const GAMES = {price: ['Guess the price', 10, 0], hl: ['Higher or lower', 10, 0], rare: ['Rare finds', 5, 60]} as const;
+const GAMES = {price: ['Guess the price', 10, 0], hl: ['Higher or lower', 10, 0], height: ['Guess the height', 10, 0], rare: ['Rare finds', 5, 60]} as const;
 async function pickGame(v: string) {
   const [m, cat] = v.split(':');
   if (cat !== undefined && MODES[Number(m)] && catsOf(Number(m)).includes(cat)) {
@@ -110,7 +119,7 @@ async function pickGame(v: string) {
   } else if (v in GAMES) {
     const [name, rounds, timer] = GAMES[v as keyof typeof GAMES];
     Object.assign(st, {kind: v, cat: '', name, rounds, timer});
-    if (v !== 'rare') await loadProducts().catch(() => {});
+    if (v === 'price' || v === 'hl') await loadProducts().catch(() => {});
   } else return;
   kind = st.kind;
   sync();
@@ -145,6 +154,11 @@ const allDone = () => { if (st.phase !== 'ask' || !players.every(p => p.done)) r
 function start() {
   if (st.kind === 'price') items = pickProducts(st.rounds); else used = new Set();
   if (st.kind === 'hl') items = pickProducts(st.rounds).flatMap(a => shuffle([a, partner(a)])); // pairs close in price
+  // Guess the height: a reference 0.2 to 3.2 times smaller, so the answer always fits the 10-380 px slider.
+  if (st.kind === 'height') hPairs = shuffle(HEIGHTS.map((_, i) => i)).slice(0, st.rounds).map(o => {
+    const refs = HEIGHTS.map((_, i) => i).filter(i => HEIGHTS[o][1] / HEIGHTS[i][1] > .2 && HEIGHTS[o][1] / HEIGHTS[i][1] < 3.2 && i !== o);
+    return [refs[rnd(refs.length)], o];
+  });
   players.forEach(p => { p.score = 0; p.away = 0; });
   st.round = 0; ask();
 }
@@ -165,7 +179,8 @@ async function ask() {
       const rare = PROMPTS[i].answers.map((a, j) => a.rare ? j : -1).filter(j => j >= 0);
       answer = rare.length ? rare[rnd(rare.length)] : rnd(PROMPTS[i].answers.length);
       st.rare = {p: i};
-    } else if (st.kind === 'hl') {
+    } else if (st.kind === 'height') st.h = hPairs[st.round];
+    else if (st.kind === 'hl') {
       const [a, b] = items.slice(st.round * 2, st.round * 2 + 2);
       answer = a[2] >= b[2] ? 0 : 1;
       st.pair = [[a[0], a[1]], [b[0], b[1]]];
@@ -179,6 +194,7 @@ async function ask() {
 function reveal() {
   clearInterval(tick); st.left = null; st.phase = 'reveal';
   if (st.kind === 'price') { st.product = items[st.round]; scoreRound(players, items[st.round][2]); return sync(); }
+  if (st.kind === 'height') { scoreRound(players, HEIGHTS[st.h![1]][1]); return sync(); }
   if (st.kind === 'rare') {
     st.rare!.gem = answer;
     const ans = PROMPTS[st.rare!.p].answers, n = new Map<number, number>();
@@ -242,6 +258,43 @@ const pickResults = (s: State, opts: string[], a: number) => `<ol class="presult
   <span>${typeof p.pick === 'number' ? esc(opts[p.pick]) : '—'} <small>${p.pick === a ? (p.best ? 'fastest' : 'right') : typeof p.pick === 'number' ? 'wrong' : 'no answer'}</small></span><b>+${Number(p.pts)}</b></li>`).join('')}</ol>
   ${s.round + 1 === Number(s.rounds) ? `<h3 class="group">Final scores</h3>${board(s.players, true)}` : board(s.players)}`;
 
+// Guess the height. The left thing is always PX tall, so its size never hints at the answer.
+const PX = 100, MAX = 380;
+const metres = (n: number) => `${n.toLocaleString('en', {maximumFractionDigits: n < 10 ? 2 : 0})} m`;
+function heightHtml(s: State, mine?: Player) {
+  const [ref, obj] = (s.h ?? []).map(i => HEIGHTS[Number(i)]), done = s.phase === 'reveal', of = Number(s.rounds);
+  if (!ref || !obj) return '<p class="perror">This lobby runs a different version of the game. Reload the page.</p>';
+  const truth = obj[1] / ref[1] * PX, px = done ? truth : myPx;
+  const box = (t: typeof ref, h: number, id = '') => `<div class="hobj"${id} data-wiki="${esc(t[3] ?? t[0])}" style="height:${h}px;font-size:${h * .85}px">${t[2]}</div>`;
+  const line = (p: Player) => typeof p.guess === 'number' ? `<i class="hline${p.key === me ? ' me' : ''}" style="bottom:${Math.min(MAX + 20, p.guess / ref[1] * PX)}px"><span>${esc(p.name)}</span></i>` : '';
+  const off = (g?: number | null) => typeof g !== 'number' ? 'no guess' : `${g > obj[1] ? '+' : '−'}${Math.round(Math.abs(g - obj[1]) / obj[1] * 100)}%`;
+  return `<div class="prog"><i style="width:${(s.round + Number(done)) / of * 100}%"></i></div><p class="qlabel">Round ${s.round + 1} of ${of}</p>
+    <h2 class="q">How tall is ${esc(obj[0])}?</h2>
+    <div class="hstage" id="hstage"><div class="hcol">${box(ref, PX)}</div><div class="hcol">${done ? s.players.map(line).join('') : ''}${box(obj, px, ' id="hyou"')}</div></div>
+    <div class="hcap"><p>${esc(ref[0])}<b>${metres(ref[1])}</b></p><p>${esc(obj[0])}<b id="hm">${done ? metres(obj[1]) : metres(px / PX * ref[1])}</b></p></div>
+    ${done ? `<ol class="presults">${[...s.players].sort((a, b) => (b.pts ?? 0) - (a.pts ?? 0)).map(p => `<li class="${p.best ? 'win' : ''}"><span>${esc(p.name)}${flag(p, true)}</span><span>${typeof p.guess === 'number' ? metres(p.guess) : '—'} <small>${off(p.guess)}</small></span><b>+${Number(p.pts)}</b></li>`).join('')}</ol>
+      ${s.round + 1 === of ? `<h3 class="group">Final scores</h3>${board(s.players, true)}` : board(s.players)}`
+    : mine?.done ? '<p class="hint">Locked in. Waiting for the others…</p>'
+    : `<form id="hform" class="row"><input type="range" id="hrange" min="10" max="${MAX}" value="${myPx}" aria-label="Height of ${esc(obj[0])}"><button class="big">Lock in</button></form><p class="hint">Drag the right one up or down, or use the slider.</p>`}`;
+}
+// Drag on the stage or move the slider; photos replace the emoji when Wikipedia has one.
+function heightControls(s: State) {
+  const ref = HEIGHTS[Number(s.h![0])], you = $('hyou'), range = $<HTMLInputElement>('hrange'), stage = $('hstage');
+  const set = (px: number) => {
+    myPx = Math.max(10, Math.min(MAX, Math.round(px)));
+    range.value = String(myPx); you.style.height = myPx + 'px'; you.style.fontSize = myPx * .85 + 'px';
+    $('hm').textContent = metres(myPx / PX * ref[1]);
+  };
+  const drag = (e: PointerEvent) => set(stage.getBoundingClientRect().bottom - e.clientY);
+  range.oninput = () => set(Number(range.value));
+  stage.onpointerdown = e => { stage.setPointerCapture(e.pointerId); drag(e); };
+  stage.onpointermove = e => { if (stage.hasPointerCapture(e.pointerId)) drag(e); };
+  $('hform').onsubmit = e => { e.preventDefault(); send({t: 'guess', v: myPx / PX * ref[1]}); };
+}
+const heightPhotos = () => el().querySelectorAll<HTMLElement>('.hobj[data-wiki]').forEach(d => photo(d.dataset.wiki!).then(src => {
+  if (src && d.isConnected) d.innerHTML = `<img src="${esc(src)}" alt="">`;
+}));
+
 function hlHtml(s: State, mine?: Player) {
   const pair = s.pair!, of = Number(s.rounds), done = s.phase === 'reveal', mp = done ? mine?.pick : myPick;
   const a = done ? (Number(pair[0][2]) >= Number(pair[1][2]) ? 0 : 1) : -1;
@@ -291,9 +344,9 @@ function render(s: State) {
     if (s.left !== null && s.left <= 5) SFX.tick();
     return void (document.getElementById('obar') && ($('obar').innerHTML = bar(s)));
   }
-  if (s.phase === 'ask' && !shown.startsWith(`ask|${s.round}|`)) { myPick = -1; myWords = []; } // a new question
+  if (s.phase === 'ask' && !shown.startsWith(`ask|${s.round}|`)) { myPick = -1; myWords = []; myPx = PX; } // a new question
   shown = key;
-  const of = Number(s.rounds), price = s.kind === 'price', unit = {price: 'products', hl: 'pairs', quiz: 'questions', rare: 'rounds'}[s.kind];
+  const of = Number(s.rounds), price = s.kind === 'price', unit = {price: 'products', hl: 'pairs', height: 'rounds', quiz: 'questions', rare: 'rounds'}[s.kind];
   const leave = `<button class="big alt" id="oleave">Leave</button>`;
   const hostBtn = (id: string, text: string) => isHost ? `<button class="big" id="${id}">${text}</button>` : '';
   const waiting = isHost ? '' : '<p class="hint">Waiting for the host…</p>';
@@ -306,7 +359,7 @@ function render(s: State) {
     el().innerHTML = `<div class="olobby"><div class="ticket"><p class="qlabel">Invite code</p><p class="pcode">${esc(s.code)}</p>
       <button class="big alt" id="ocopy">Copy invite link</button></div>
       <div><h3 class="group">${esc(s.name)} · players, up to 8</h3><div id="oplayers">${playerList(s)}</div>
-      ${isHost ? cats + pick('rounds', unit[0].toUpperCase() + unit.slice(1), price ? [5, 10, 20, 30, 50] : s.kind === 'hl' ? [5, 10, 20] : s.kind === 'rare' ? [3, 5, 8, 10] : [10, 15, 20, 30], of, n => String(n))
+      ${isHost ? cats + pick('rounds', unit[0].toUpperCase() + unit.slice(1), price ? [5, 10, 20, 30, 50] : s.kind === 'hl' || s.kind === 'height' ? [5, 10, 20] : s.kind === 'rare' ? [3, 5, 8, 10] : [10, 15, 20, 30], of, n => String(n))
         + pick('timer', 'Timer', s.kind === 'rare' ? [30, 60, 90] : [0, 15, 30, 60], Number(s.timer), n => n ? n + ' s' : 'Off')
         : `<p class="hint">${of} ${unit}${s.timer ? `, ${Number(s.timer)} seconds each` : ''}. Waiting for the host to start…</p>`}
       <p class="hint">Switching to another tab or app during a question shows up as “left the page”.</p>
@@ -327,9 +380,11 @@ function render(s: State) {
       mine?.done ? '<p class="hint">Locked in. Waiting for the others…</p>' : `<form id="oform" class="row"><input class="pin" id="oguess" inputmode="decimal" autocomplete="off" placeholder="0,00 €" aria-label="Your guess in euros"><button class="big">Lock in</button></form>`)
       : s.kind === 'rare' ? rareHtml(s, mine)
       : s.kind === 'hl' ? hlHtml(s, mine) + (mine?.done ? '<p class="hint">Locked in. Waiting for the others…</p>' : '')
+      : s.kind === 'height' ? heightHtml(s, mine)
       : quizHtml(s, mine) + (mine?.done ? '<p class="hint">Locked in. Waiting for the others…</p>' : '');
     const doneBtn = s.kind === 'rare' && !mine?.done ? '<button class="big alt" id="rdone">I’m done</button>' : '';
     el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${body}<div id="oplayers">${playerList(s)}</div><div class="row">${doneBtn}${hostBtn('oreveal', 'Reveal now')}${leave}</div>`;
+    if (s.kind === 'height' && !mine?.done) heightControls(s);
     const rf = document.getElementById('rform');
     if (rf) {
       const pr = PROMPTS[Number(s.rare!.p)], input = $<HTMLInputElement>('rword');
@@ -364,6 +419,9 @@ function render(s: State) {
     } else if (s.kind === 'rare') {
       el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${rareHtml(s, mine)}<div id="oplayers"></div>${waiting}<div class="row">${next}${leave}</div>`;
       if (end) SFX.win(); else if (mine?.pts) SFX.ok(); else SFX.bad();
+    } else if (s.kind === 'height') {
+      el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${heightHtml(s, mine)}<div id="oplayers"></div>${waiting}<div class="row">${next}${leave}</div>`;
+      if (end) SFX.win(); else if (mine?.best) SFX.ok(); else SFX.bad();
     } else if (s.kind === 'hl') {
       el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${hlHtml(s, mine)}<div id="oplayers"></div>${waiting}<div class="row">${next}${leave}</div>`;
       if (end) SFX.win(); else if (mine?.pts) SFX.ok(); else SFX.bad();
@@ -373,6 +431,7 @@ function render(s: State) {
     }
   }
   $('oleave').onclick = () => fail('');
+  if (s.kind === 'height' && s.phase !== 'lobby') heightPhotos();
   if (isHost) {
     document.getElementById('ostart')?.addEventListener('click', start);
     document.getElementById('oreveal')?.addEventListener('click', reveal);

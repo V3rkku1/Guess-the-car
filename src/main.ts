@@ -3,7 +3,7 @@ import { CATS } from './data/cars';
 import { MODES, carKeys } from './data/modes';
 import { drawQuestion, questionPool, subtitle, title, type Difficulty, type Question } from './questions';
 import { photo, wikiUrl } from './photos';
-import { hlSetup, leaveOnline, quizSetup, rareSetup } from './online';
+import { heightSetup, hlSetup, leaveOnline, quizSetup, rareSetup } from './online';
 import { priceSetup } from './price';
 import { SFX } from './sound';
 import { OPT, STATS, load, save, type Options } from './storage';
@@ -48,6 +48,7 @@ $('games').onclick = e => {
   if (m === 'price') { show('price'); priceSetup(); }
   else if (m === 'rare') openRare();
   else if (m === 'hl') openHl();
+  else if (m === 'height') { show('price'); heightSetup(); $('sub').textContent = 'Guess the height'; }
   else if (m) { mode = Number(m); save('carMode', mode); show('menu'); }
 };
 
@@ -283,7 +284,7 @@ function show(id: 'home' | 'menu' | 'play' | 'price') {
 $('cats').onclick = e => { const b = (e.target as Element).closest<HTMLElement>('.cat'); if (b) start(b.dataset.cat!); };
 show('home');
 const invite = new URLSearchParams(location.search), g = invite.get('g'); // invite link: ?join=CODE&g=price, hl, rare or a quiz mode number
-if (invite.has('join')) { if (g === 'rare') openRare(); else if (g === 'hl') openHl(); else if (g !== null && g !== 'price' && MODES[Number(g)]) openOnline(Number(g)); else { show('price'); priceSetup(); } }
+if (invite.has('join')) { if (g === 'rare') openRare(); else if (g === 'hl') openHl(); else if (g === 'height') { show('price'); heightSetup(); } else if (g !== null && g !== 'price' && MODES[Number(g)]) openOnline(Number(g)); else { show('price'); priceSetup(); } }
 
 // Test hook for the Playwright smoke tests (dev server only).
 if (import.meta.env.DEV) Object.assign(window, {game: {start, questionPool, get S() { return S; }}});
