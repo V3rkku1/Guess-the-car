@@ -40,8 +40,9 @@ Car photos: `npm run photos` writes `public/photos.json` (the deploy does this a
 
 ### Guess the price products
 
-`npm run prices` (about 45 minutes, needs Playwright with Chromium) takes the bestsellers of every Verkkokauppa.com
-subcategory and writes about 1000 products with price, name and image URL to `src/data/prices.json`. Prices are a
+`npm run prices` (a few minutes, needs Playwright with Chromium) takes the bestsellers of every Verkkokauppa.com
+subcategory and writes about 2000 products with price, name, image URL and category to `src/data/prices.json`. The
+categories players can pick are the `GROUPS` table in `scripts/prices.mjs`. Prices are a
 snapshot from the day it ran; re-run and redeploy to refresh them. Each device remembers the products it has played
 and deals unseen ones first.
 

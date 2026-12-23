@@ -1,5 +1,5 @@
 import type { DataConnection, Peer } from 'peerjs';
-import { board, countUp, partner, el, esc, eur, flag, head, image, loadProducts, parseGuess, pickProducts, priceSetup, revealHtml, scoreRound, type Player, type Product } from './price';
+import { board, countUp, partner, el, esc, eur, flag, head, image, loadProducts, parseGuess, pickProducts, priceCats, priceSetup, revealHtml, scoreRound, type Player, type Product } from './price';
 import { photo } from './photos';
 import { HEIGHTS } from './data/heights';
 import { MODES, catsOf } from './data/modes';
@@ -17,7 +17,7 @@ type Phase = 'lobby' | 'ask' | 'reveal';
 type Kind = 'price' | 'hl' | 'height' | 'quiz' | 'rare';
 interface Quiz { q: string; opts: string[]; src?: string; a?: number; why?: string }
 interface State { kind: Kind; cat: string; name: string; code: string; phase: Phase; round: number; rounds: number; timer: number; left: number | null;
-  product: [number, string, number?, string?] | null; quiz: Quiz | null; rare: {p: number; gem?: number} | null; pair: [number, string, number?][] | null; h: [number, number] | null; players: Player[] }
+  product: [number, string, number?, string?, string?] | null; quiz: Quiz | null; rare: {p: number; gem?: number} | null; pair: [number, string, number?][] | null; h: [number, number] | null; players: Player[] }
 
 const PREFIX = 'guess-the-car-price-';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
@@ -152,8 +152,8 @@ function onMessage(key: string, d: Record<string, unknown>, c?: DataConnection) 
 const allDone = () => { if (st.phase !== 'ask' || !players.every(p => p.done)) return false; reveal(); return true; };
 
 function start() {
-  if (st.kind === 'price') items = pickProducts(st.rounds); else used = new Set();
-  if (st.kind === 'hl') items = pickProducts(st.rounds).flatMap(a => shuffle([a, partner(a)])); // pairs close in price
+  if (st.kind === 'price') items = pickProducts(st.rounds, st.cat); else used = new Set();
+  if (st.kind === 'hl') items = pickProducts(st.rounds, st.cat).flatMap(a => shuffle([a, partner(a, st.cat)])); // pairs close in price
   // Guess the height: a reference 0.2 to 3.2 times smaller, so the answer always fits the 10-380 px slider.
   if (st.kind === 'height') hPairs = shuffle(HEIGHTS.map((_, i) => i)).slice(0, st.rounds).map(o => {
     const refs = HEIGHTS.map((_, i) => i).filter(i => HEIGHTS[o][1] / HEIGHTS[i][1] > .2 && HEIGHTS[o][1] / HEIGHTS[i][1] < 3.2 && i !== o);
@@ -353,10 +353,11 @@ function render(s: State) {
     const cur = s.kind === 'quiz' ? `${quizMode}:${s.cat}` : s.kind, opt = (v: string, t: string) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
     const cats = isHost ? `<div class="opt"><span>Game</span><select class="pin" id="ocat"><optgroup label="Party games">${Object.entries(GAMES).map(([k, [n]]) => opt(k, n)).join('')}</optgroup>
       ${MODES.map(([n], m) => `<optgroup label="${esc(n)}">${catsOf(m).map(c => opt(`${m}:${c}`, title(c))).join('')}</optgroup>`).join('')}</select></div>` : '';
+    const pcats = price || s.kind === 'hl' ? `<div class="opt"><span>Category</span>${priceCats().map(c => `<button class="chip" data-pcat="${esc(c)}" aria-pressed="${c === s.cat}">${esc(c || 'All')}</button>`).join('')}</div>` : '';
     el().innerHTML = `<div class="olobby"><div class="ticket"><p class="qlabel">Invite code</p><p class="pcode">${esc(s.code)}</p>
       <button class="big alt" id="ocopy">Copy invite link</button></div>
       <div><h3 class="group">${esc(s.name)} · players, up to 8</h3><div id="oplayers">${playerList(s)}</div>
-      ${isHost ? cats + pick('rounds', unit[0].toUpperCase() + unit.slice(1), price ? [5, 10, 20, 30, 50] : s.kind === 'hl' || s.kind === 'height' ? [5, 10, 20] : s.kind === 'rare' ? [3, 5, 8, 10] : [10, 15, 20, 30], of, n => String(n))
+      ${isHost ? cats + pcats + pick('rounds', unit[0].toUpperCase() + unit.slice(1), price ? [5, 10, 20, 30, 50] : s.kind === 'hl' || s.kind === 'height' ? [5, 10, 20] : s.kind === 'rare' ? [3, 5, 8, 10] : [10, 15, 20, 30], of, n => String(n))
         + pick('timer', 'Timer', s.kind === 'rare' ? [30, 60, 90] : [0, 15, 30, 60], Number(s.timer), n => n ? n + ' s' : 'Off')
         : `<p class="hint">${of} ${unit}${s.timer ? `, ${Number(s.timer)} seconds each` : ''}. Waiting for the host to start…</p>`}
       <p class="hint">Switching to another tab or app during a question shows up as “left the page”.</p>
@@ -364,6 +365,10 @@ function render(s: State) {
     el().querySelectorAll<HTMLElement>('[data-rounds],[data-timer]').forEach(b => b.onclick = () => {
       if (b.dataset.rounds) st.rounds = Number(b.dataset.rounds); else st.timer = Number(b.dataset.timer);
       sync();
+    });
+    el().querySelectorAll<HTMLElement>('[data-pcat]').forEach(b => b.onclick = () => {
+      const cat = b.dataset.pcat!, name = GAMES[s.kind as 'price' | 'hl'][0];
+      Object.assign(st, {cat, name: cat ? `${name}: ${cat}` : name}); sync();
     });
     const sel = document.getElementById('ocat') as HTMLSelectElement | null;
     if (sel) sel.onchange = () => pickGame(sel.value);

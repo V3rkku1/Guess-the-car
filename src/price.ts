@@ -4,15 +4,18 @@ import { load, save } from './storage';
 import { $, rnd, shuffle } from './util';
 
 // Online only (see online.ts). Prices and images come from `npm run prices`.
-export type Product = [id: number, name: string, price: number, image: string];
-// About 1000 products, in their own file that loads the first time someone opens this game.
+export type Product = [id: number, name: string, price: number, image: string, cat: string];
+// About 2000 products, in their own file that loads the first time someone opens this game.
 let PRODUCTS: Product[] = [];
 export const loadProducts = async () => { if (!PRODUCTS.length) PRODUCTS = (await import('./data/prices.json')).default as unknown as Product[]; };
-// Each device remembers the products it has played and deals unseen ones first; once all are seen it starts over.
-export function pickProducts(n: number): Product[] {
-  let seen = new Set(load<number[]>('priceSeen', []));
-  let fresh = PRODUCTS.filter(p => !seen.has(p[0]));
-  if (fresh.length < n) { seen = new Set(); fresh = PRODUCTS; }
+// Categories come from the data itself; '' = all products.
+export const priceCats = () => ['', ...new Set(PRODUCTS.map(p => p[4]))];
+const inCat = (cat: string) => cat ? PRODUCTS.filter(p => p[4] === cat) : PRODUCTS;
+// Each device remembers the products it has played and deals unseen ones first; once all in the category are seen it starts over.
+export function pickProducts(n: number, cat: string): Product[] {
+  const pool = inCat(cat), seen = new Set(load<number[]>('priceSeen', []));
+  let fresh = pool.filter(p => !seen.has(p[0]));
+  if (fresh.length < n) { pool.forEach(p => seen.delete(p[0])); fresh = pool; }
   // At most one per family ("Apple Watch", "Oura Ring") so one game is not ten colours of the same watch.
   const fam = (p: Product) => p[1].toLowerCase().split(/[\s,(]+/).slice(0, 2).join(' '), fams = new Set<string>();
   const picked = shuffle(fresh).filter(p => !fams.has(fam(p)) && fams.add(fam(p))).slice(0, n);
@@ -22,9 +25,9 @@ export function pickProducts(n: number): Product[] {
   return picked;
 }
 // Higher or lower: a product 10 to 40% cheaper or dearer than a: close, but not a coin toss.
-export function partner(a: Product): Product {
-  const near = PRODUCTS.filter(p => { const r = Math.max(p[2], a[2]) / Math.min(p[2], a[2]); return r > 1.1 && r < 1.4; });
-  return near[rnd(near.length)] ?? PRODUCTS.find(p => p[2] !== a[2])!;
+export function partner(a: Product, cat: string): Product {
+  const pool = inCat(cat), near = pool.filter(p => { const r = Math.max(p[2], a[2]) / Math.min(p[2], a[2]); return r > 1.1 && r < 1.4; });
+  return near[rnd(near.length)] ?? pool.find(p => p[2] !== a[2])!;
 }
 export const el = () => $('price');
 export const eur = (n: number) => Number(n).toLocaleString('fi', {style: 'currency', currency: 'EUR'});
@@ -84,7 +87,7 @@ export async function priceSetup(error = '') {
   el().innerHTML = '<p class="intro">Loading products…</p>';
   try { await loadProducts(); } catch { el().innerHTML = '<p class="perror">Could not load the products. Check your connection and try again.</p>'; return; }
   el().innerHTML = `<div class="phero"><div><h2 class="hello">Guess the price</h2>
-    <p class="intro">Real products and prices from Verkkokauppa.com. Everyone guesses on their own phone. An exact guess scores 100 points and the closest player gets 50 more.</p></div>
+    <p class="intro">Real products and prices from Verkkokauppa.com. Everyone guesses on their own phone. An exact guess scores 100 points and the closest player gets 50 more. The host picks a category in the lobby: video games, toys, phones and more.</p></div>
     <div class="ptag" aria-hidden="true">??,?? €</div></div>
     <div class="pmode" id="online"></div>`;
   onlineSetup(error);
