@@ -1,6 +1,6 @@
 import type { DataConnection, Peer } from 'peerjs';
 import { board, countUp, partner, el, esc, eur, flag, head, image, loadProducts, parseGuess, pickProducts, priceCats, priceSetup, revealHtml, scoreRound, type Player, type Product } from './price';
-import { caseAt, caseHtml, caseNames, dropPrice, loadCases, openCase, reelsHtml } from './cases';
+import { arenaHtml, caseAt, dropPrice, lineup, loadCases, openCase, pickedHtml, preload, shopHtml } from './cases';
 import { photo } from './photos';
 import { HEIGHTS } from './data/heights';
 import { MODES, catsOf } from './data/modes';
@@ -18,7 +18,7 @@ type Phase = 'lobby' | 'ask' | 'reveal';
 type Kind = 'price' | 'hl' | 'height' | 'quiz' | 'rare' | 'case';
 interface Quiz { q: string; opts: string[]; src?: string; a?: number; why?: string }
 interface State { kind: Kind; cat: string; name: string; code: string; phase: Phase; round: number; rounds: number; timer: number; left: number | null;
-  product: [number, string, number?, string?, string?] | null; quiz: Quiz | null; rare: {p: number; gem?: number} | null; pair: [number, string, number?][] | null; h: [number, number] | null; c: number | null; players: Player[] }
+  product: [number, string, number?, string?, string?] | null; quiz: Quiz | null; rare: {p: number; gem?: number} | null; pair: [number, string, number?][] | null; h: [number, number] | null; picks: number[]; cases: number[]; crazy: boolean; players: Player[] }
 
 const PREFIX = 'guess-the-car-price-';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
@@ -66,7 +66,7 @@ export async function caseSetup(error = '') {
   el().innerHTML = '<p class="intro">Loading cases…</p>';
   try { await loadCases(); } catch { el().innerHTML = '<p class="perror">Could not load the cases. Check your connection and try again.</p>'; return; }
   el().innerHTML = `<div class="phero"><div><h2 class="hello">CS2 case battle</h2>
-    <p class="intro">Everyone opens the same cases with the real drop odds. The most valuable haul wins. Alone you play against a bot. Play money only: nothing to buy, nothing to win.</p></div></div>
+    <p class="intro">Build a lineup from every CS2 weapon case. Everyone opens the same cases with the real drop odds and the most valuable haul wins. Alone you play against a bot. Play money only: nothing to buy, nothing to win.</p></div></div>
     <div class="pmode" id="online"></div>`;
   onlineSetup(error, 'case');
 }
@@ -111,7 +111,7 @@ async function host(name: string) {
   peer.on('open', () => {
     isHost = true; me = 'host';
     players = [{key: 'host', name, score: 0}];
-    st = {kind, code, phase: 'lobby', round: 0, left: null, product: null, quiz: null, rare: null, pair: null, h: null, c: null, cat: '', name: '', rounds: 0, timer: 0};
+    st = {kind, code, phase: 'lobby', round: 0, left: null, product: null, quiz: null, rare: null, pair: null, h: null, picks: [-1, -1, -1, -1, -1], cases: [], crazy: false, cat: '', name: '', rounds: 0, timer: 0};
     pickGame(kind === 'quiz' ? `${quizMode}:${catsOf(quizMode)[0]}` : kind);
     sync();
   });
@@ -174,7 +174,8 @@ function start() {
     const refs = HEIGHTS.map((_, i) => i).filter(i => HEIGHTS[o][1] / HEIGHTS[i][1] > .2 && HEIGHTS[o][1] / HEIGHTS[i][1] < 3.2 && i !== o);
     return [refs[rnd(refs.length)], o];
   });
-  players.forEach(p => { p.score = 0; p.away = 0; });
+  if (st.kind === 'case') { st.cases = lineup(st.picks); st.rounds = st.cases.length; }
+  players.forEach(p => { p.score = 0; p.away = 0; p.drop = null; p.drops = []; });
   st.round = 0; ask();
 }
 async function ask() {
@@ -195,14 +196,18 @@ async function ask() {
       answer = rare.length ? rare[rnd(rare.length)] : rnd(PROMPTS[i].answers.length);
       st.rare = {p: i};
     } else if (st.kind === 'height') st.h = hPairs[st.round];
-    else if (st.kind === 'case') { await loadCases(); st.c = st.cat ? caseNames().indexOf(st.cat) : rnd(caseNames().length); }
     else if (st.kind === 'hl') {
       const [a, b] = items.slice(st.round * 2, st.round * 2 + 2);
       answer = a[2] >= b[2] ? 0 : 1;
       st.pair = [[a[0], a[1]], [b[0], b[1]]];
-    } else st.product = [items[st.round][0], items[st.round][1]];
+    } else if (st.kind === 'price') st.product = [items[st.round][0], items[st.round][1]];
   } finally { loading = false; }
-  players.forEach(p => { p.guess = p.pick = null; p.done = p.best = p.left = false; p.pts = 0; p.words = []; if (p.key === 'bot') p.done = true; });
+  players.forEach(p => { p.guess = p.pick = null; p.done = p.best = p.left = false; p.pts = 0; p.words = []; });
+  if (st.kind === 'case') { // plays itself: a short countdown, then one case after another
+    if (st.round) return reveal();
+    st.phase = 'ask'; sync(); clearInterval(tick); tick = setTimeout(reveal, 3000);
+    return;
+  }
   Object.assign(st, {phase: 'ask', left: st.timer || null}); sync();
   clearInterval(tick);
   if (st.timer) tick = setInterval(() => { if (--st.left! <= 0) reveal(); else sync(); }, 1000);
@@ -212,8 +217,8 @@ function reveal() {
   if (st.kind === 'price') { st.product = items[st.round]; scoreRound(players, items[st.round][2]); return sync(); }
   if (st.kind === 'height') { scoreRound(players, HEIGHTS[st.h![1]][1]); return sync(); }
   if (st.kind === 'case') {
-    const c = caseAt(st.c!)!;
-    for (const p of players) { p.drop = openCase(c); p.pts = dropPrice(c, p.drop); p.score = Math.round((p.score + p.pts) * 100) / 100; }
+    for (const p of players) { p.drop = openCase(st.cases[st.round]); (p.drops ??= []).push(p.drop); p.score = Math.round((p.score + dropPrice(p.drop)) * 100) / 100; }
+    if (st.round + 1 < st.rounds) tick = setTimeout(() => { st.round++; ask(); }, 5500);
     return sync();
   }
   if (st.kind === 'rare') {
@@ -323,14 +328,6 @@ function hlHtml(s: State, mine?: Player) {
     <h2 class="q">Which costs more?</h2><div class="hl">${card(0)}${card(1)}</div>${done ? pickResults(s, pair.map(p => p[1].split(',')[0]), a) : ''}`;
 }
 
-function caseBody(s: State, mine?: Player) {
-  const c = caseAt(Number(s.c)), of = Number(s.rounds), done = s.phase === 'reveal';
-  if (!c) return '<p class="perror">This lobby runs a different version of the game. Reload the page.</p>';
-  return `<div class="prog"><i style="width:${(s.round + Number(done)) / of * 100}%"></i></div><p class="qlabel">Case ${s.round + 1} of ${of}${done ? ` · ${esc(c[0])}` : ''}</p>
-    ${done ? `${reelsHtml(c, s.players)}<div class="clate">${s.round + 1 === of ? '<h3 class="group">Final haul</h3>' : ''}${board(s.players, s.round + 1 === of, eur)}</div>`
-    : caseHtml(c) + (mine?.done ? '<p class="hint">Ready. Waiting for the others…</p>' : '<p class="row"><button class="big" id="copen">Open case</button></p>')}`;
-}
-
 function quizHtml(s: State, mine?: Player) {
   const q = s.quiz!, of = Number(s.rounds), done = s.phase === 'reveal', a = Number(q.a), mp = done ? mine?.pick : myPick, src = safeSrc(q.src);
   const cls = (i: number) => done ? (i === a ? ' ok' : i === mp ? ' bad' : '') : i === mp ? ' sel' : '';
@@ -363,7 +360,7 @@ function render(s: State) {
   if (s.phase === 'lobby' && s.players.length > seenPlayers && seenPlayers) SFX.life(); // someone joined
   seenPlayers = s.players.length;
   $('sub').textContent = s.name;
-  const key = [s.phase, s.round, mine?.done, s.rounds, s.timer, s.kind, s.cat].join('|');
+  const key = [s.phase, s.round, mine?.done, s.rounds, s.timer, s.kind, s.cat, s.crazy, s.picks?.join()].join('|');
   // Same screen: only refresh the player list and top bar so a half-typed guess survives.
   if (key === shown && $('oplayers')) {
     $('oplayers').innerHTML = s.phase === 'reveal' ? '' : playerList(s);
@@ -380,24 +377,32 @@ function render(s: State) {
     const pick = (id: string, label: string, opts: number[], cur: number, text: (n: number) => string) =>
       `<div class="opt"><span>${label}</span>${opts.map(n => `<button class="chip" data-${id}="${n}" aria-pressed="${n === cur}">${text(n)}</button>`).join('')}</div>`;
     const cur = s.kind === 'quiz' ? `${quizMode}:${s.cat}` : s.kind, opt = (v: string, t: string) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
-    const cats = isHost ? `<div class="opt"><span>Game</span><select class="pin" id="ocat"><optgroup label="Party games">${Object.entries(GAMES).map(([k, [n]]) => opt(k, n)).join('')}</optgroup>
+    const battle = s.kind === 'case', cats = isHost ? `<div class="opt"><span>Game</span><select class="pin" id="ocat"><optgroup label="Party games">${Object.entries(GAMES).map(([k, [n]]) => opt(k, n)).join('')}</optgroup>
       ${MODES.map(([n], m) => `<optgroup label="${esc(n)}">${catsOf(m).map(c => opt(`${m}:${c}`, title(c))).join('')}</optgroup>`).join('')}</select></div>` : '';
-    const names = price || s.kind === 'hl' ? priceCats() : s.kind === 'case' ? ['', ...caseNames()] : [];
-    const pcats = names.length ? `<div class="opt"><span>${s.kind === 'case' ? 'Case' : 'Category'}</span>${names.map(c => `<button class="chip" data-pcat="${esc(c)}" aria-pressed="${c === s.cat}">${esc(c || (s.kind === 'case' ? 'Random mix' : 'All'))}</button>`).join('')}</div>` : '';
+    const pcats = price || s.kind === 'hl' ? `<div class="opt"><span>Category</span>${priceCats().map(c => `<button class="chip" data-pcat="${esc(c)}" aria-pressed="${c === s.cat}">${esc(c || 'All')}</button>`).join('')}</div>` : '';
     el().innerHTML = `<div class="olobby"><div class="ticket"><p class="qlabel">Invite code</p><p class="pcode">${esc(s.code)}</p>
       <button class="big alt" id="ocopy">Copy invite link</button></div>
       <div><h3 class="group">${esc(s.name)} · players, up to 8</h3><div id="oplayers">${playerList(s)}</div>
-      ${isHost ? cats + pcats + pick('rounds', unit[0].toUpperCase() + unit.slice(1), price ? [5, 10, 20, 30, 50] : s.kind === 'hl' || s.kind === 'height' ? [5, 10, 20] : s.kind === 'case' ? [1, 3, 5, 10, 20] : s.kind === 'rare' ? [3, 5, 8, 10] : [10, 15, 20, 30], of, n => String(n))
+      ${battle ? (isHost ? cats + `<div class="opt"><span>Winner</span>${[['Highest total', false], ['Lowest total (crazy)', true]].map(([t, v]) => `<button class="chip" data-crazy="${v}" aria-pressed="${v === s.crazy}">${t}</button>`).join('')}</div>` : `<p class="hint">${s.crazy ? 'Crazy mode: the lowest total wins. ' : ''}Waiting for the host to start…</p>`) + pickedHtml(s.picks, isHost)
+        : isHost ? cats + pcats + pick('rounds', unit[0].toUpperCase() + unit.slice(1), price ? [5, 10, 20, 30, 50] : s.kind === 'hl' || s.kind === 'height' ? [5, 10, 20] : s.kind === 'rare' ? [3, 5, 8, 10] : [10, 15, 20, 30], of, n => String(n))
         + pick('timer', 'Timer', s.kind === 'rare' ? [30, 60, 90] : [0, 15, 30, 60], Number(s.timer), n => n ? n + ' s' : 'Off')
         : `<p class="hint">${of} ${unit}${s.timer ? `, ${Number(s.timer)} seconds each` : ''}. Waiting for the host to start…</p>`}
-      ${s.kind === 'case' ? '' : '<p class="hint">Switching to another tab or app during a question shows up as “left the page”.</p>'}
-      <div class="row">${hostBtn('ostart', 'Start game')}${leave}</div></div></div>`;
+      ${battle ? '' : '<p class="hint">Switching to another tab or app during a question shows up as “left the page”.</p>'}
+      <div class="row">${hostBtn('ostart', battle ? 'Start battle' : 'Start game')}${leave}</div></div></div>${battle && isHost ? shopHtml(s.picks.length >= 20) : ''}`;
+    el().querySelectorAll<HTMLElement>('[data-add],[data-drop],[data-crazy]').forEach(b => b.onclick = () => {
+      const {add, drop, crazy} = b.dataset;
+      if (add) st.picks = [...st.picks, Number(add)];
+      else if (drop) { if (st.picks.length > 1) st.picks = st.picks.filter((_, n) => n !== Number(drop)); }
+      else st.crazy = crazy === 'true';
+      sync();
+      const line = el().querySelector('.cline'); if (add && line) line.scrollLeft = line.scrollWidth;
+    });
     el().querySelectorAll<HTMLElement>('[data-rounds],[data-timer]').forEach(b => b.onclick = () => {
       if (b.dataset.rounds) st.rounds = Number(b.dataset.rounds); else st.timer = Number(b.dataset.timer);
       sync();
     });
     el().querySelectorAll<HTMLElement>('[data-pcat]').forEach(b => b.onclick = () => {
-      const cat = b.dataset.pcat!, name = GAMES[s.kind as 'price' | 'hl' | 'case'][0];
+      const cat = b.dataset.pcat!, name = GAMES[s.kind as 'price' | 'hl'][0];
       Object.assign(st, {cat, name: cat ? `${name}: ${cat}` : name}); sync();
     });
     const sel = document.getElementById('ocat') as HTMLSelectElement | null;
@@ -407,13 +412,20 @@ function render(s: State) {
       if (navigator.share) navigator.share({text: `Join my ${s.name} game`, url}).catch(() => {});
       else navigator.clipboard?.writeText(url).then(done, () => prompt('Copy this link', url));
     };
+  } else if (s.kind === 'case') {
+    const spin = s.phase === 'reveal', end = spin && s.round + 1 === of, wait = isHost ? '' : '<p class="hint">Waiting for the host…</p>';
+    preload(s.cases[spin ? s.round + 1 : s.round]);
+    el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${caseAt(s.cases[s.round]) ? arenaHtml(s.cases, s.round, spin, s.players, !!s.crazy, me) : '<p class="perror">This lobby runs a different version of the game. Reload the page.</p>'}<div id="oplayers" hidden></div>
+      <div${end ? ' class="clate"' : ''}>${end ? wait : ''}<div class="row">${end ? hostBtn('onext', 'Rematch') + (isHost ? '<button class="big alt" id="oback">Change cases or game</button>' : '') : ''}${leave}</div></div>`;
+    el().querySelector('.cline .now')?.scrollIntoView({block: 'nearest', inline: 'center'});
+    if (spin) setTimeout(() => { if (last?.phase === 'reveal' && last.round === s.round && last.code === s.code) end || s.players.some(p => p.key === me && caseAt(p.drop?.[0] ?? -1)?.[2][p.drop![1]]?.[2]! > 2) ? SFX.win() : SFX.sel(); }, 3600); // when the reels stop
+    else SFX.life();
   } else if (s.phase === 'ask') {
     const body = price ? head(s.round + 1, of, s.round, s.product![0], s.product![1],
       mine?.done ? '<p class="hint">Locked in. Waiting for the others…</p>' : `<form id="oform" class="row"><input class="pin" id="oguess" inputmode="decimal" autocomplete="off" placeholder="0,00 €" aria-label="Your guess in euros"><button class="big">Lock in</button></form>`)
       : s.kind === 'rare' ? rareHtml(s, mine)
       : s.kind === 'hl' ? hlHtml(s, mine) + (mine?.done ? '<p class="hint">Locked in. Waiting for the others…</p>' : '')
       : s.kind === 'height' ? heightHtml(s, mine)
-      : s.kind === 'case' ? caseBody(s, mine)
       : quizHtml(s, mine) + (mine?.done ? '<p class="hint">Locked in. Waiting for the others…</p>' : '');
     const doneBtn = s.kind === 'rare' && !mine?.done ? '<button class="big alt" id="rdone">I’m done</button>' : '';
     el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${body}<div id="oplayers">${playerList(s)}</div><div class="row">${doneBtn}${hostBtn('oreveal', 'Reveal now')}${leave}</div>`;
@@ -435,7 +447,6 @@ function render(s: State) {
         input.value = '';
       };
     }
-    document.getElementById('copen')?.addEventListener('click', () => { SFX.sel(); send({t: 'done'}); });
     document.getElementById('rdone')?.addEventListener('click', () => send({t: 'done'}));
     const f = document.getElementById('oform');
     if (f) {
@@ -456,10 +467,6 @@ function render(s: State) {
     } else if (s.kind === 'height') {
       el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${heightHtml(s, mine)}<div id="oplayers"></div>${waiting}<div class="row">${next}${leave}</div>`;
       if (end) SFX.win(); else if (mine?.best) SFX.ok(); else SFX.bad();
-    } else if (s.kind === 'case') {
-      el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${caseBody(s, mine)}<div id="oplayers"></div><div class="clate">${waiting}<div class="row">${next}${leave}</div></div>`;
-      SFX.life();
-      setTimeout(() => { if (last?.phase === 'reveal' && last.round === s.round && last.code === s.code) end ? SFX.win() : SFX.ok(); }, 3600); // when the reels stop
     } else if (s.kind === 'hl') {
       el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${hlHtml(s, mine)}<div id="oplayers"></div>${waiting}<div class="row">${next}${leave}</div>`;
       if (end) SFX.win(); else if (mine?.pts) SFX.ok(); else SFX.bad();

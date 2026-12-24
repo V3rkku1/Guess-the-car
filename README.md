@@ -53,7 +53,7 @@ and deals unseen ones first.
 
 ### CS2 case battle
 
-`npm run cases` (about a minute, no key, needs `curl`) writes `src/data/cases.json`: 12 cases with their skins and pictures
-from the Steam Community Market and EUR prices from [Skinport](https://skinport.com). Steam does not list which knives a case
+`npm run cases` (a few minutes, no key, needs `curl`) writes `src/data/cases.json`: 37 cases with their skins and pictures
+from the Steam Community Market and EUR prices from [Skinport](https://skinport.com). Steam does not list which knives or gloves a case
 can drop, so those are the `CASES` table in `scripts/cases.mjs`. Rarity odds in `src/cases.ts` are Valve's published ones.
 Skinport allows only a few requests per five minutes.

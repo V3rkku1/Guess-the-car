@@ -1,3 +1,4 @@
+import type { Drop } from './cases';
 import { leaveOnline, onlineSetup } from './online';
 import { SFX } from './sound';
 import { load, save } from './storage';
@@ -38,7 +39,7 @@ console.assert(points(10, 10) === 100 && points(15, 10) === 0 && points(11, 10) 
 export const parseGuess = (s: string) => { const n = parseFloat(s.replace(',', '.').replace(/[^\d.]/g, '')); return isFinite(n) ? n : null; };
 
 // left = switched tab or window during this question, away = how often this game (the cheater detector).
-export interface Player { key?: string; name: string; score: number; guess?: number | null; pick?: number | null; at?: number; pts?: number; best?: boolean; done?: boolean; left?: boolean; away?: number; words?: number[]; count?: number; drop?: [item: number, wear: number, stattrak: boolean] }
+export interface Player { key?: string; name: string; score: number; guess?: number | null; pick?: number | null; at?: number; pts?: number; best?: boolean; done?: boolean; left?: boolean; away?: number; words?: number[]; count?: number; drop?: Drop | null; drops?: Drop[] }
 export const flag = (p: Player, round = false) => round ? (p.left ? ' <small class="cheat">left the page</small>' : '')
   : p.away ? ` <small class="cheat">left the page ${Number(p.away)}×</small>` : '';
 export function scoreRound(ps: Player[], price: number) {
@@ -51,10 +52,10 @@ export function scoreRound(ps: Player[], price: number) {
   }
 }
 
-export const board = (ps: Player[], final = false, show: (n: number) => string = String) => {
+export const board = (ps: Player[], final = false) => {
   const top = Math.max(1, ...ps.map(p => Number(p.score))), best = ps.filter(p => p.score === Math.max(...ps.map(p => p.score)));
   return (final && ps.length > 1 ? `<p class="winner">${best.length > 1 ? 'A tie between ' : 'Winner: '}${best.map(p => esc(p.name)).join(' and ')}</p>` : '') + `<ol class="pboard${final ? ' final' : ''}">${[...ps].sort((a, b) => b.score - a.score)
-    .map(p => `<li><span>${esc(p.name)}${flag(p)}</span><b>${show(Number(p.score))}</b><i style="width:${p.score / top * 100}%"></i></li>`).join('')}</ol>`;
+    .map(p => `<li><span>${esc(p.name)}${flag(p)}</span><b>${Number(p.score)}</b><i style="width:${p.score / top * 100}%"></i></li>`).join('')}</ol>`;
 };
 // Images come from our own product list by id, never from another player, and load from Verkkokauppa's CDN.
 export const image = (id: number) => PRODUCTS.find(p => p[0] === Number(id))?.[3];

@@ -1,20 +1,36 @@
-// Rebuilds src/data/cases.json for the CS2 case battle: [case, icon, [[item, icon, rarity, prices by wear, StatTrak prices by wear], ...]].
+// Rebuilds src/data/cases.json for the CS2 case battle: [case, icon, [[item, icon, rarity, prices by wear, StatTrak prices by wear], ...], case price].
 // Contents, rarity colours and pictures come from each item's Steam Community Market page, prices (EUR) from Skinport's public price list.
-// Run with `npm run cases` (about a minute, no key).
+// Run with `npm run cases` (a few minutes, no key).
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
+const OUT = new URL('../src/data/cases.json', import.meta.url);
 const ORIGINAL = ['', 'Blue Steel', 'Boreal Forest', 'Case Hardened', 'Crimson Web', 'Fade', 'Forest DDPAT', 'Night', 'Night Stripe', 'Safari Mesh', 'Scorched', 'Slaughter', 'Stained', 'Urban Masked'];
 const CHROMA = ['Doppler', 'Marble Fade', 'Tiger Tooth', 'Damascus Steel', 'Rust Coat', 'Ultraviolet'];
 const GAMMA = ['Gamma Doppler', 'Lore', 'Autotronic', 'Black Laminate', 'Freehand', 'Bright Water'];
 const CLASSIC = ['Bayonet', 'Flip Knife', 'Gut Knife', 'Karambit', 'M9 Bayonet'];
-// Steam does not list the gold items, so: case = knife types, finishes. A finish a knife does not have is skipped (no price).
+const FOLDING = ['Butterfly Knife', 'Bowie Knife', 'Falchion Knife', 'Huntsman Knife', 'Shadow Daggers'];
+const HORIZON = ['Navaja Knife', 'Stiletto Knife', 'Talon Knife', 'Ursus Knife'];
+const OUTDOOR = ['Nomad Knife', 'Skeleton Knife', 'Paracord Knife', 'Survival Knife'];
+// Each glove generation: type = finishes.
+const GLOVES = [
+  {'Bloodhound Gloves': ['Charred', 'Snakebite', 'Bronzed', 'Guerrilla'], 'Sport Gloves': ['Superconductor', "Pandora's Box", 'Hedge Maze', 'Arid'], 'Driver Gloves': ['Lunar Weave', 'Convoy', 'Crimson Weave', 'Diamondback'],
+    'Hand Wraps': ['Leather', 'Spruce DDPAT', 'Slaughter', 'Badlands'], 'Moto Gloves': ['Eclipse', 'Spearmint', 'Boom!', 'Cool Mint'], 'Specialist Gloves': ['Forest DDPAT', 'Crimson Kimono', 'Emerald Web', 'Foundation']},
+  {'Hydra Gloves': ['Emerald', 'Mangrove', 'Rattler', 'Case Hardened'], 'Sport Gloves': ['Vice', 'Omega', 'Bronze Morph', 'Amphibious'], 'Driver Gloves': ['King Snake', 'Imperial Plaid', 'Racing Green', 'Overtake'],
+    'Hand Wraps': ['Cobalt Skulls', 'Overprint', 'Duct Tape', 'Arboreal'], 'Moto Gloves': ['POW!', 'Polygon', 'Transport', 'Turtle'], 'Specialist Gloves': ['Fade', 'Mogul', 'Crimson Web', 'Buckshot']},
+  {'Broken Fang Gloves': ['Jade', 'Yellow-banded', 'Needle Point', 'Unhinged'], 'Sport Gloves': ['Nocts', 'Slingshot', 'Scarlet Shamagh', 'Big Game'], 'Driver Gloves': ['Rezan the Red', 'Snow Leopard', 'Queen Jaguar', 'Black Tie'],
+    'Hand Wraps': ['Giraffe', 'CAUTION!', 'Constrictor', 'Desert Shamagh'], 'Moto Gloves': ['Finish Line', 'Smoke Out', 'Blood Pressure', '3rd Commando Company'], 'Specialist Gloves': ['Field Agent', 'Lt. Commander', 'Marble Fade', 'Tiger Strike']},
+];
+// Steam does not list the gold items, so: case = knife types, finishes; or a glove generation. A finish without a price is skipped.
 const CASES = {
-  'Kilowatt Case': [['Kukri Knife'], ORIGINAL], 'Fever Case': [['Nomad Knife', 'Skeleton Knife', 'Paracord Knife', 'Survival Knife'], CHROMA],
-  'Dreams & Nightmares Case': [['Butterfly Knife', 'Bowie Knife', 'Falchion Knife', 'Huntsman Knife', 'Shadow Daggers'], GAMMA],
-  'Prisma Case': [['Navaja Knife', 'Stiletto Knife', 'Talon Knife', 'Ursus Knife'], CHROMA], 'Gallery Case': [['Kukri Knife'], ORIGINAL],
-  'Gamma Case': [CLASSIC, GAMMA], 'Chroma Case': [CLASSIC, CHROMA], 'Falchion Case': [['Falchion Knife'], ORIGINAL], 'Shadow Case': [['Shadow Daggers'], ORIGINAL],
-  'Huntsman Weapon Case': [['Huntsman Knife'], ORIGINAL], 'Operation Breakout Weapon Case': [['Butterfly Knife'], ORIGINAL], 'Operation Wildfire Case': [['Bowie Knife'], ORIGINAL],
+  'Fever Case': [OUTDOOR, CHROMA], 'Gallery Case': [['Kukri Knife'], ORIGINAL], 'Kilowatt Case': [['Kukri Knife'], ORIGINAL], 'Revolution Case': GLOVES[1], 'Recoil Case': GLOVES[2],
+  'Dreams & Nightmares Case': [FOLDING, GAMMA], 'Operation Riptide Case': [FOLDING, GAMMA], 'Snakebite Case': GLOVES[2], 'Operation Broken Fang Case': GLOVES[2], 'Fracture Case': [OUTDOOR, ORIGINAL],
+  'Prisma 2 Case': [HORIZON, CHROMA], 'Shattered Web Case': [OUTDOOR, ORIGINAL], 'CS20 Case': [['Classic Knife'], ORIGINAL], 'Prisma Case': [HORIZON, CHROMA], 'Danger Zone Case': [HORIZON, ORIGINAL],
+  'Horizon Case': [HORIZON, ORIGINAL], 'Clutch Case': GLOVES[1], 'Spectrum 2 Case': [FOLDING, CHROMA], 'Operation Hydra Case': GLOVES[0], 'Spectrum Case': [FOLDING, CHROMA], 'Glove Case': GLOVES[0],
+  'Gamma 2 Case': [CLASSIC, GAMMA], 'Gamma Case': [CLASSIC, GAMMA], 'Chroma 3 Case': [CLASSIC, CHROMA], 'Operation Wildfire Case': [['Bowie Knife'], ORIGINAL], 'Revolver Case': [CLASSIC, ORIGINAL],
+  'Shadow Case': [['Shadow Daggers'], ORIGINAL], 'Falchion Case': [['Falchion Knife'], ORIGINAL], 'Chroma 2 Case': [CLASSIC, CHROMA], 'Chroma Case': [CLASSIC, CHROMA], 'Operation Vanguard Weapon Case': [CLASSIC, ORIGINAL],
+  'Operation Breakout Weapon Case': [['Butterfly Knife'], ORIGINAL], 'Huntsman Weapon Case': [['Huntsman Knife'], ORIGINAL], 'Operation Phoenix Weapon Case': [CLASSIC, ORIGINAL], 'CS:GO Weapon Case 3': [CLASSIC, ORIGINAL],
+  'CS:GO Weapon Case 2': [CLASSIC, ORIGINAL], 'CS:GO Weapon Case': [CLASSIC, ORIGINAL],
 };
 const WEARS = ['Factory New', 'Minimal Wear', 'Field-Tested', 'Well-Worn', 'Battle-Scarred'];
 const COLORS = ['4b69ff', '8847ff', 'd32ce6', 'eb4b4b']; // blue, purple, pink, red; gold = 4
@@ -42,10 +58,13 @@ async function each(items, fn) { // a few at a time
 }
 
 const pages = new Map(), golds = new Map();
-const goldNames = ([types, finishes]) => types.flatMap(t => finishes.map(f => `★ ${t}${f && ' | ' + f}`)).filter(n => pricesOf(n).some(Boolean));
+const goldNames = gold => (Array.isArray(gold) ? gold[0].map(t => [t, gold[1]]) : Object.entries(gold))
+  .flatMap(([t, finishes]) => finishes.map(f => `★ ${t}${f && ' | ' + f}`)).filter(n => pricesOf(n).some(Boolean));
+// Pictures do not change: knives and gloves from the last run are not looked up again.
+for (const [, , items] of existsSync(OUT) ? JSON.parse(readFileSync(OUT)) : []) for (const [n, icon, rarity] of items) if (rarity === 4) golds.set(n, icon);
 await each(Object.keys(CASES), async c => pages.set(c, await market(c)));
 // Steam finds a skin only with its wear in the name.
-await each(new Set(Object.values(CASES).flatMap(goldNames)), async n => golds.set(n, (await market(n.includes('|') ? `${n} (${WEARS[pricesOf(n).findIndex(Boolean)]})` : n)).icon));
+await each(new Set(Object.values(CASES).flatMap(goldNames).filter(n => !golds.has(n))), async n => golds.set(n, (await market(n.includes('|') ? `${n} (${WEARS[pricesOf(n).findIndex(Boolean)]})` : n)).icon));
 
 const rows = Object.entries(CASES).map(([name, gold]) => {
   const {html, icon} = pages.get(name);
@@ -54,8 +73,8 @@ const rows = Object.entries(CASES).map(([name, gold]) => {
   const items = [...[...skins].map(([n, r]) => item(n, icons.get(n), r)), ...goldNames(gold).map(n => item(n, golds.get(n), 4))];
   const bad = items.find(i => !i[1] || i[2] < 0 || !i[3].some(Boolean));
   if (bad || [0, 1, 2, 3, 4].some(r => !items.some(i => i[2] === r))) throw new Error(`${name}: ${bad ? 'incomplete ' + bad[0] : 'a rarity is missing'}`);
-  console.log(`${name}: ${skins.size} skins, ${items.length - skins.size} knives`);
-  return [name, icon, items];
+  console.log(`${name}: ${skins.size} skins, ${items.length - skins.size} knives or gloves`);
+  return [name, icon, items, price.get(name) ?? 0];
 });
-writeFileSync(new URL('../src/data/cases.json', import.meta.url), JSON.stringify(rows).replace(/\],\["/g, '],\n["'));
+writeFileSync(OUT, JSON.stringify(rows).replace(/\],\["/g, '],\n["'));
 console.log(`wrote ${rows.length} cases`);

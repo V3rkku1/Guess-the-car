@@ -232,20 +232,56 @@ select.pin { cursor: pointer; min-width: 14em; }
 #hrange { flex: 1; min-width: 200px; accent-color: var(--acc); }
 .hobj { filter: brightness(0) invert(.92); } /* emoji as a plain silhouette */
 :root[data-theme=light] .hobj { filter: brightness(0); }
-/* CS2 case battle. --r = rarity colour; .clate appears when the reels stop. */
-.ccase { text-align: center; }
-.ccase img { width: min(256px, 70%); aspect-ratio: 1; object-fit: contain; }
-.ccase p { margin: 0 0 16px; font-size: 1.4rem; font-weight: 700; }
-.ccase + .row { justify-content: center; }
-.creels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; margin: 12px 0 20px; }
-.creel { min-width: 0; }
-.cname { margin: 0 0 6px; font-weight: 700; }
-.cwin { position: relative; height: 96px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
-.cwin::after { content: ''; position: absolute; inset: 0 auto 0 50%; border-left: 2px solid var(--acc); }
-.cstrip { position: absolute; left: 50%; display: flex; transform: translateX(calc((var(--stop) + .5) * -96px)); animation: creel 3.5s cubic-bezier(.1, .7, .1, 1); }
-.cstrip span { flex: none; width: 96px; height: 94px; padding: 6px; border-bottom: 5px solid var(--r); }
-.cstrip img { width: 100%; height: 100%; object-fit: contain; }
-@keyframes creel { from { transform: translateX(-384px); } }
+/* CS2 case battle: always dark. --rare = rarity colour; .clate appears when the reels stop, .cold leaves. */
+.arena { padding: 16px; border-radius: var(--r); background: radial-gradient(120% 90% at 50% 0, #1f2a3d, #0e1219 70%); color: #eef2f8; }
+.arena small, .chead span { color: #9aa7ba; }
+.chead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 0 0 10px; }
+.cpicked { margin-top: 16px; }
+.cline { display: flex; gap: 6px; margin: 0 0 14px; padding: 0 0 6px; overflow-x: auto; list-style: none; }
+.cpicked .cline { margin: 0; }
+.cline li { flex: none; width: 58px; height: 50px; padding: 4px; border: 1px solid #2c3850; border-radius: 8px; background: #161d2a; }
+.cline li.now { border-color: #ffb020; box-shadow: 0 0 12px #ffb02066; }
+.cline li.done { opacity: .35; }
+.cline button { width: 100%; height: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.cline button:hover { opacity: .5; }
+.cline img, .cshop img { width: 100%; height: 100%; object-fit: contain; }
+.cq { display: grid; place-items: center; height: 100%; color: #ffb020; font-size: 1.6rem; font-weight: 800; }
+.cshop { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.cshop button { display: grid; grid-template-rows: 70px auto auto; justify-items: center; gap: 2px; padding: 10px 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; font-size: .85rem; transition: border-color .15s; }
+.cshop button:hover { border-color: var(--muted); }
+.cshop button:disabled { opacity: .4; cursor: default; }
+.cshop img { height: 70px; }
+.cshop .cq { font-size: 2.6rem; }
+.cshop small { color: var(--muted); }
+.ccols { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ccol { min-width: 0; padding: 10px; border: 1px solid #2c3850; border-radius: 10px; background: #121824; }
+.ccol header { display: flex; justify-content: space-between; gap: 0 8px; font-weight: 700; }
+.ccol header span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ccol strong { flex: none; display: grid; color: #7ee2a0; font-variant-numeric: tabular-nums; text-align: right; }
+.ccol strong i { grid-area: 1 / 1; font-style: normal; }
+.cwin { position: relative; height: 210px; margin: 8px 0; overflow: hidden; border-radius: 8px; background: #0a0e15; }
+.cwin::before, .cwin::after { content: ''; position: absolute; z-index: 1; top: 50%; border: 8px solid transparent; transform: translateY(-50%); }
+.cwin::before { left: 0; border-left-color: #ffb020; }
+.cwin::after { right: 0; border-right-color: #ffb020; }
+.cidle { display: grid; place-items: center; }
+.cidle img { width: 70%; max-width: 170px; }
+.cstrip { position: absolute; inset: 50% 0 auto; transform: translateY(calc((var(--stop) + .5) * -120px)); animation: creel 3.5s cubic-bezier(.1, .7, .1, 1); }
+.cstrip span { display: grid; place-items: center; height: 120px; border-bottom: 3px solid var(--rare); background: radial-gradient(closest-side, color-mix(in srgb, var(--rare) 40%, transparent), transparent); }
+.cstrip img { width: 150px; max-width: 85%; height: 108px; object-fit: contain; }
+@keyframes creel { from { transform: translateY(-180px); } }
+.cflash { position: absolute; inset: 0; box-shadow: inset 0 0 50px var(--rare); animation: rise .5s 3.5s backwards; }
+.cdrop { display: grid; min-height: 5.6em; align-content: start; margin: 0; padding-left: 10px; font-size: .92rem; line-height: 1.35; }
+.cdrop[style] { border-left: 3px solid var(--rare); }
+.cdrop b { font-size: 1.1rem; }
+.cpast { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.cpast li { padding: 4px; border-bottom: 3px solid var(--rare); border-radius: 6px; background: #1a2231; text-align: center; font-size: .75rem; }
+.cpast img { display: block; width: 100%; height: 40px; object-fit: contain; }
+.cwon { border-color: #ffb020; box-shadow: 0 0 24px #ffb02055; animation: cwon .4s 3.5s backwards; }
+@keyframes cwon { from { border-color: #2c3850; box-shadow: none; } }
+.clost { opacity: .55; animation: clost .4s 3.5s backwards; }
+@keyframes clost { from { opacity: 1; } }
+.cbanner { margin: 0 0 14px; font-size: 1.5rem; font-weight: 800; text-align: center; }
+.cbanner small { display: block; font-size: .85rem; font-weight: 400; }
 .clate { animation: rise .3s 3.5s backwards; }
-.cdrop { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0 0; padding-left: 10px; border-left: 4px solid var(--r); }
-.cdrop small { display: block; color: var(--muted); }
+.cold { opacity: 0; animation: cold 3.5s; }
+@keyframes cold { 0%, 99% { opacity: 1; } }
