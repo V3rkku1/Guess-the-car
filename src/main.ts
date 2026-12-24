@@ -70,7 +70,7 @@ const safeAmount = () => { const i = [...SAFE].reverse().find(i => i < S.level);
 function start(cat: string) {
   S = {cat, level: 0, used: new Set(), life: {l50: true, laud: true, lphone: true}, cur: null, sel: null, busy: false, time: 0};
   (['l50', 'laud', 'lphone'] as const).forEach(id => $(id).classList.remove('used'));
-  $('sub').textContent = title(cat);
+  $('sub').textContent = `${L(MODES[mode][0], 'Armeija')}: ${title(cat)}`;
   show('play');
   lock(true);
   next().then(() => lock(false));
@@ -263,9 +263,9 @@ function show(id: 'home' | 'menu' | 'play' | 'price') {
   document.documentElement.lang = id === 'menu' ? L('en', 'fi') : 'en';
   if (id === 'home' || id === 'price') $('sub').textContent = id === 'price' ? 'Guess the price' : 'Quiz and party games';
   if (id !== 'menu') return;
-  const [name, sub, extra] = MODES[mode];
+  const [name, extra] = MODES[mode];
   document.querySelectorAll<HTMLElement>('[data-fi]').forEach(e => { e.dataset.en ??= e.innerHTML; e.innerHTML = L(e.dataset.en, e.dataset.fi!); });
-  $('sub').textContent = sub;
+  $('sub').textContent = L(name, 'Armeija');
   const all = Object.values(STATS);
   const best = Math.max(load('carBest', 0), ...all.map(s => s.best));
   const played = all.reduce((n, s) => n + s.played, 0);
@@ -292,3 +292,7 @@ if (invite.has('join')) { if (g === 'rare') openRare(); else if (g === 'hl') ope
 
 // Test hook for the Playwright smoke tests (dev server only).
 if (import.meta.env.DEV) Object.assign(window, {game: {start, questionPool, get S() { return S; }}});
+// The browser tab follows the top bar, whoever writes it.
+const tabTitle = () => { document.title = $('home').classList.contains('on') ? 'Guess the Car' : $('sub').textContent!; };
+new MutationObserver(tabTitle).observe($('sub'), {childList: true});
+tabTitle();

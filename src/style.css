@@ -306,3 +306,6 @@ select.pin { cursor: pointer; min-width: 14em; }
 .ures { margin: 8px 0; font-weight: 700; color: #ff8a7a; }
 .ures.ok { color: #7ee2a0; }
 @media (max-width: 480px) { .presults li { gap: 8px; padding: 10px; } .presults small { display: block; margin: 0; } }
+/* Inside a game the top bar shows the game's name instead of the site's */
+body:not(:has(#home.on)) .mark { display: none; }
+body:not(:has(#home.on)) .tag { width: auto; order: 0; font-size: 1.15rem; font-weight: 700; color: var(--ink); }
