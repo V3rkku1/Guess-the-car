@@ -1,0 +1,84 @@
+# Nimeä hedelmä
+omena, banaani, appelsiini, päärynä, viinirypäle/rypäle, mandariini
+ananas, mango, kiivi/kiwi, sitruuna, persikka, vesimeloni, meloni, luumu, kirsikka
+lime, greippi, nektariini, aprikoosi, hunajameloni, granaattiomena, papaija, avokado, viikuna, taateli, klementiini, cantaloupemeloni, verkkomeloni
+passionhedelmä, karambola/tähtihedelmä, litsi, persimon/kaki/sharon, guava, pomelo, kumkvatti, pitaija/lohikäärmehedelmä, kookospähkinä/kookos, verigreippi, veriappelsiini, kvitteni, satsuma
+rambutan, durian, mangostani, jakkihedelmä, tamarillo, kiwano, salakki/käärmehedelmä, longan, bergamotti, tamarindi, leipähedelmä, kerimoja/cherimoya, mispeli, yuzu, buddhankäsi, feijoa, sapotilla, naranjilla/lulo
+# Nimeä marja
+mansikka, mustikka, vadelma, puolukka
+karpalo, lakka/hilla/suomuurain/muurain, mustaherukka/mustaviinimarja, punaherukka/punaviinimarja/viinimarja, karviainen/karviaismarja, pensasmustikka
+valkoherukka, pihlajanmarja, tyrni/tyrnimarja, karhunvatukka, variksenmarja, juolukka, katajanmarja, metsämansikka/ahomansikka, viherherukka
+mesimarja, marja-aronia/aronia, ruusunmarja, boysenmarja, lillukka, goji-marja/goji, seljanmarja, acai, marjatuomipihlaja/saskatoon
+riekonmarja, isokarpalo, pikkukarpalo, sinivatukka, happomarja, sudenmarja, kielonmarja, näsiänmarja, orapihlajanmarja, ukkomansikka, taikinamarja, tuomenmarja, paatsamanmarja, loganinmarja, mulperi/mulperinmarja, hunajamarja/sinikuusama
+# Nimeä vihannes tai juures
+porkkana, kurkku, tomaatti, peruna, salaatti
+sipuli, kaali, kukkakaali, parsakaali, paprika, lanttu, valkosipuli, punajuuri, maissi, herne
+pinaatti, nauris, selleri, purjo/purjosipuli, kesäkurpitsa, kurpitsa, munakoiso, retiisi, parsa, punasipuli, palsternakka, kiinankaali, rucola/rukola, punakaali, jäävuorisalaatti, bataatti, papu
+fenkoli, lehtikaali, ruusukaali, maa-artisokka, artisokka, lehtiselleri/varsiselleri, juuriselleri, chili, salottisipuli, keräkaali/valkokaali, jääsalaatti, mangoldi/lehtimangoldi, retikka, raparperi, savoijinkaali, härkäpapu, okra, inkivääri
+mustajuuri, kyssäkaali, endiivi, romanesco, pak choi/paksoi, kardoni, piparjuuri, daikon, sikuri/salaattisikuri, vuonankaali, vesikrassi, jicama, kassava/maniokki, jamssi, taaro, raitajuuri, keltajuuri, karhunlaukka
+# Nimeä nisäkäs, joka elää luonnossa Suomessa
+karhu/ruskeakarhu, hirvi, susi, kettu, jänis, orava
+ilves, ahma, poro, siili, majava, saukko, mäyrä, hiiri, rotta, lepakko, peura, metsäjänis, rusakko
+supikoira, minkki, näätä, kärppä, lumikko, myyrä, metsäkauris/kauris, valkohäntäpeura/valkohäntäkauris, villisika, hylje, norppa, saimaannorppa, sopuli, naali, liito-orava, piisami, päästäinen
+metsäpeura, hilleri, halli/harmaahylje, itämerennorppa, euroopanmajava, kanadanmajava, maamyyrä/kontiainen, metsämyyrä, vesimyyrä, pohjanlepakko, kotihiiri, metsähiiri, tunturisopuli, pyöriäinen, kuusipeura, vaivaishiiri, peltomyyrä, metsäpäästäinen
+koivuhiiri, tammihiiri, metsäsopuli, punamyyrä, harmaakuvemyyrä, lapinmyyrä, idänpäästäinen, vaivaispäästäinen, kääpiöpäästäinen, mustapäästäinen, vesipäästäinen, korvayökkö, vesisiippa, viiksisiippa, isoviiksisiippa, ripsisiippa, lampisiippa, isolepakko, pikkulepakko, vaivaislepakko, kimolepakko, mufloni, peltohiiri, kenttämyyrä
+# Nimeä lintu, jonka voi nähdä Suomessa
+varis, harakka, lokki, joutsen, pöllö, tikka, talitiainen
+västäräkki, kurki, sorsa, kesykyyhky/pulu/kyyhky, varpunen, kotka, haukka, pääskynen/pääsky, mustarastas, kiuru, laulujoutsen, hanhi, sinitiainen, käki, korppi, metso, punatulkku, sinisorsa, naakka
+peippo, räkättirastas, teeri, riekko, pyy, merikotka, maakotka, huuhkaja, haarapääsky, närhi, palokärki, käpytikka, harmaalokki, naurulokki, sääksi/kalasääski, kuovi, telkkä, kuikka, satakieli, tervapääsky, kottarainen, punarinta, haahka, valkoposkihanhi, kanadanhanhi, fasaani, kuukkeli, harmaahaikara, tilhi, lehtopöllö, tunturipöllö
+merimetso, urpiainen, vihervarpunen, viherpeippo, keltasirkku, pajulintu, kirjosieppo, leppälintu, hömötiainen, töyhtötiainen, kuusitiainen, pyrstötiainen, puukiipijä, pähkinähakki, viirupöllö, hiiripöllö, helmipöllö, varpuspöllö, lapinpöllö, suopöllö, sarvipöllö, kanahaukka, varpushaukka, hiirihaukka, tuulihaukka, muuttohaukka, ampuhaukka, nuolihaukka, töyhtöhyyppä, meriharakka, kalatiira, lapintiira, tiira, silkkiuikku, härkälintu, kaakkuri, tavi, haapana, tukkasotka, isokoskelo, tukkakoskelo, nokikana, lehtokurppa, taivaanvuohi, kehrääjä, pikkuvarpunen, hippiäinen, räystäspääsky, törmäpääsky, laulurastas, punakylkirastas, hemppo, tikli, peukaloinen, rautiainen, kiiruna, metsähanhi, merihanhi, kyhmyjoutsen, pikkutikka, pohjantikka, valkoselkätikka, harmaapäätikka, suokukko, selkälokki, merilokki, kalalokki, uuttukyyhky, sepelkyyhky, turkinkyyhky, kuhankeittäjä, sinirinta, nokkavarpunen, peltopyy, pikkulokki, kattohaikara
+ruisrääkkä, kaulushaikara, luhtahuitti, liejukana, luhtakana, etelänkiisla, ruokki, riskilä, allihaahka, kyhmyhaahka, alli, mustalintu, pilkkasiipi, lapasotka, punasotka, uivelo, heinätavi, lapasorsa, jouhisorsa, harmaasorsa, ristisorsa, mustakurkku-uikku, pikku-uikku, karikukko, vesipääsky, rantasipi, metsäviklo, liro, valkoviklo, punajalkaviklo, mustaviklo, jänkäkurppa, heinäkurppa, kapustarinta, keräkurmitsa, tylli, pikkutylli, lapinsirri, suosirri, jänkäsirriäinen, punakuiri, mustapyrstökuiri, pikkukuovi, räyskä, mustatiira, tunturikihu, merikihu, sinisuohaukka, ruskosuohaukka, niittysuohaukka, arosuohaukka, piekana, mehiläishaukka, kiljukotka, haarahaukka, tunturihaukka, punajalkahaukka, kuningaskalastaja, sininärhi, harjalintu, käenpiika, kangaskiuru, tunturikiuru, metsäkirvinen, niittykirvinen, lapinkirvinen, luotokirvinen, keltavästäräkki, virtavästäräkki, koskikara, mustaleppälintu, pensastasku, kivitasku, sepelrastas, kulorastas, pensassirkkalintu, ruokokerttunen, viitakerttunen, luhtakerttunen, rytikerttunen, rastaskerttunen, kultarinta, hernekerttu, pensaskerttu, lehtokerttu, mustapääkerttu, kirjokerttu, lapinuunilintu, idänuunilintu, sirittäjä, tiltaltti, tulipäähippiäinen, harmaasieppo, pikkusieppo, viiksitimali, lapintiainen, pähkinänakkeli, pussitiainen, pikkulepinkäinen, isolepinkäinen, mustavaris, järripeippo, tundraurpiainen, kirjosiipikäpylintu, pikkukäpylintu, isokäpylintu, taviokuurna, punavarpunen, lapinsirkku, pulmunen, peltosirkku, pohjansirkku, pikkusirkku, pajusirkku, kultasirkku, viiriäinen
+# Nimeä kala, joka elää Suomen vesissä
+ahven, hauki, lohi, särki
+kuha, siika, silakka/silli, muikku, made, lahna, taimen, kirjolohi, ankerias, turska
+harjus, nieriä/rautu, säyne, kuore/norssi, kiiski, salakka, kilohaili, kampela, ruutana, suutari, järvitaimen, toutain, karppi
+sulkava, pasuri, sorva, turpa, vimpa, mutu, seipi, miekkasärki, piikkikampela, nahkiainen, simppu, kivisimppu, härkäsimppu, puronieriä, tokko, kolmipiikki, kymmenpiikki, nokkakala, harmaanieriä, järvilohi, meritaimen, purotaimen, merisiika, hopearuutana
+törö, vaskikala, kivinilkka, rasvakala, imukala, elaska, teisti, isotuulenkala, pikkutuulenkala, tuulenkala, särmäneula, siloneula, kirjoeväsimppu, isosimppu, piikkisimppu, mustatäplätokko, mustatokko, liejutokko, hietatokko, kivennuoliainen, rantanuoliainen, allikkosalakka, peledsiika, planktonsiika, hietakampela, sampi
+# Nimeä puu, joka kasvaa Suomessa
+koivu, mänty, kuusi
+pihlaja, leppä, tammi, vaahtera, kataja, haapa
+raita, tuomi, lehmus, saarni, jalava, omenapuu, lehtikuusi, rauduskoivu, hieskoivu, paju
+tervaleppä, harmaaleppä, metsälehmus, metsävaahtera, poppeli, hevoskastanja, visakoivu, kynäjalava, vuorijalava, siperianlehtikuusi, kirsikkapuu, metsätammi, kotipihlaja, salava, pyökki, sembramänty/sembra, kontortamänty, serbiankuusi, douglaskuusi, marjakuusi
+tunturikoivu, ruotsinpihlaja, suomenpihlaja, teodorinpihlaja, halava, hopeapaju, metsäomenapuu, euroopanlehtikuusi, mustakuusi, siperianpihta, pihta, palsamipihta, kanadantuija/tuija, punatammi, orapihlaja, valkopyökki, okakuusi
+# Nimeä urheilulaji
+jalkapallo, jääkiekko, koripallo, tennis, hiihto, uinti, juoksu
+salibandy, pesäpallo, lentopallo, yleisurheilu, golf, sulkapallo, nyrkkeily, paini, mäkihyppy, ampumahiihto, luistelu, voimistelu, pöytätennis/pingis, ratsastus, pyöräily, lumilautailu, maastohiihto/murtomaahiihto, alppihiihto, padel, formula 1/formula
+judo, karate, keihäänheitto, kuulantyöntö, pituushyppy, korkeushyppy, seiväshyppy, kiekonheitto, moukarinheitto, maraton, taitoluistelu, pikaluistelu, ringette, käsipallo, painonnosto, suunnistus, triathlon, ralli, melonta, soutu, purjehdus, kriketti, rugby, amerikkalainen jalkapallo, baseball, curling, squash, miekkailu, jousiammunta, frisbeegolf, kolmiloikka, jääpallo, keilailu, taekwondo, cheerleading, telinevoimistelu, ammunta, aitajuoksu, kävely, rullalautailu/skeittaus, futsal, rantalentopallo/beach volley, vesipallo
+yhdistetty, kelkkailu, rattikelkkailu, skeleton, seitsenottelu, kymmenottelu, biljardi, darts/tikanheitto, snooker, uimahypyt/uimahyppy, taitouinti/kuviouinti, sumo/sumopaini, maahockey, softball, freestylehiihto, hevospoolo/poolo, surffaus/lainelautailu, purjelautailu, kiipeily, potkunyrkkeily, vapaaottelu, kehonrakennus, voimanosto, estejuoksu, motocross, enduro, speedway, karting, kumparelasku, ultimate, parkour, trampoliini, thainyrkkeily, esteratsastus, kouluratsastus, breikkaus/breaking
+kaukalopallo, sepak takraw, petankki, kroketti, mölkky, kyykkä, lacrosse, nykyaikainen viisiottelu, skijöring/hiihtoratsastus, eukonkanto, saappaanheitto, köydenveto, netball, kabaddi, pelota, roller derby, korfball, koirahiihto, avantouinti, hiihtosuunnistus, rogaining, kendo, aikido, jujutsu, capoeira, telemark, nopeuslasku, shakkinyrkkeily, hurling, vesihiihto, leijasurffaus, paintball, rytminen voimistelu
+# Nimeä suomalainen perinneruoka tai -leivonnainen
+karjalanpiirakka, lihapullat, makaronilaatikko, hernekeitto, ruisleipä, lohikeitto
+kalakukko, mämmi, karjalanpaisti, poronkäristys, perunamuusi, korvapuusti, lihakeitto, kaalilaatikko, leipäjuusto/juustoleipä, laskiaispulla, pulla, joulukinkku/kinkku, viili
+kaalikääryleet, lanttulaatikko, porkkanalaatikko, perunalaatikko, maksalaatikko, janssoninkiusaus, lipeäkala, graavilohi, veriletut/verilätyt/veriohukaiset, mustamakkara, rosolli, tippaleipä, runebergintorttu, joulutorttu, pannukakku, kesäkeitto, riisipuuro, ruispuuro, ohrapuuro, sima, munkki, lihapiirakka, silakkapihvit, siskonmakkarakeitto, vispipuuro, pyttipannu, perunarieska, rieska
+piimä, vorschmack, sultsina, vety, atomi, rönttönen, läskisoosi/sianlihakastike, mykyrokka, särä, uunijuusto, marjapuuro, kiisseli, mustikkapiirakka, ohrarieska, hapankorppu, näkkileipä, imelletty perunalaatikko, talkkuna, lörtsy, muikkukukko, tilliliha, palvikinkku, rössypottu, savulohi, loimulohi, grillimakkara
+rättänä, ryynimakkara, hapanrokka, klimppisoppa, tirripaisti, sahti, kakkara, keitinpiirakka, rahkapiirakka, vatruska, tsupukka, kropsu, saaristolaisleipä, patakukko, rapparakukko, kampanisu, munajuusto, lanttukukko
+# Nimeä Muumien hahmo
+Muumipeikko, Muumimamma, Muumipappa, Pikku Myy, Nuuskamuikkunen
+Niiskuneiti, Nipsu, Haisuli, Niisku, Hemuli, Mörkö
+Hattivatti/Hattivatit, Mymmeli, Tuutikki/Tuu-tikki, Vilijonkka
+Tiuhti, Viuhti, Alissa, Noita, Poliisimestari, Taikuri, Ninni/Näkymätön lapsi, Homssu
+Hosuli, Juksu, Fredrikson, Majakanvartija, Jäärouva, Ruttuvaari, Esi-isä, Surku, Tuhto
+# Nimeä kauppa tai ketju, joka on toiminut Suomessa
+S-market, K-market, Prisma, Lidl, K-Citymarket/Citymarket
+Alepa, Sale, K-Supermarket, Tokmanni, Stockmann, Gigantti, Verkkokauppa.com/Verkkokauppa, IKEA, H&M/Hennes, Alko, R-kioski, Motonet, Power, Clas Ohlson, Biltema, Puuilo
+Minimani, M-Market, Sokos, K-Rauta, Bauhaus, JYSK, Normal, Intersport, XXL, Zara, Dressmann, Lindex, KappAhl, Suomalainen Kirjakauppa, Akateeminen Kirjakauppa, Musti ja Mirri, Halpa-Halli, Rusta, Cubus, Masku, Sotka, Asko, Flying Tiger/Tiger, Stark, Stadium, Marimekko, Gina Tricot, Specsavers, Instrumentarium, Synsam
+Halonen, Budget Sport, Vepsäläinen, Byggmax, Partioaitta, Kekäle, Finlayson, Pentik, Iittala, HongKong, Kärkkäinen, Veljekset Keskinen/Keskinen/Tuurin kyläkauppa, Jimm’s PC-Store/Jimms, Carlson, Kodin Terra, RTV, Värisilmä, Etola, Hankkija, Kultajousi, Glitter, Faunatar, Eurokangas, Sinelli, Tiimari, Anttila, Seppälä, Kicks, Life
+Siwa, Valintatalo, Euromarket, Ruokavarasto, Musta Pörssi, Expert, Kodin Ykkönen, Hobby Hall, Ellos, Tarjoustalo, Maximarket, Robinhood, Aleksi 13, Kookenkä, Andiamo, Spar, Eurospar, Rimi, Agrimarket
+# Nimeä väri
+punainen, sininen, vihreä, keltainen, musta, valkoinen
+oranssi, violetti/lila/liila, vaaleanpunainen/pinkki, ruskea, harmaa
+turkoosi, beige, hopea, kulta, roosa, tummansininen, vaaleansininen, viininpunainen, tummanvihreä, vaaleanvihreä
+magenta, syaani, oliivinvihreä, khaki, okra, purppura, indigo, pronssi, kupari, luonnonvalkoinen, persikka, minttu/mintunvihreä, norsunluu, taivaansininen
+karmiininpunainen/karmiini, umbra, seepia, malva, fuksia, koboltinsininen, ultramariini/ultramariininsininen, preussinsininen, sinooperi, sinapinkeltainen/sinappi, antrasiitti, smaragdinvihreä/smaragdi, syklaami, samppanja, terrakotta, bordeaux
+# Nimeä soitin
+kitara, piano, rummut/rumpu, viulu, basso/bassokitara
+huilu, trumpetti, kantele, saksofoni, haitari/harmonikka, sello, nokkahuilu, urut, ukulele, triangeli, syntetisaattori/syntikka, kontrabasso
+klarinetti, harppu, banjo, pasuuna, käyrätorvi, oboe, fagotti, tuuba, mandoliini, huuliharppu, marakassit/marakassi, tamburiini, ksylofoni, alttoviulu, säkkipilli, sähkökitara, cembalo, symbaalit/lautaset, flyygeli, patarumpu/patarummut
+marimba, vibrafoni, bongorummut/bongo, conga/congat, kastanjetit, djembe, didgeridoo, panhuilu, jouhikko, luuttu, cajon, pikkolohuilu/piccolo, celesta/selesta, kellopeli, sitar, balalaika, baritonitorvi, kornetti, alppitorvi, virveli, melodika, englannintorvi, bassoklarinetti, lehmänkello, gongi/gong
+theremin, okariina, tuohitorvi, bouzouki, kora, oud, tabla, erhu, koto, shamisen, sousafoni, kalimba/mbira, klavikordi, psalttari, kampiliira, bandoneon, flyygelitorvi, lyyra, munniharppu, shakuhachi, guiro, teräsrumpu/steelpan, viola da gamba/gamba, avainviulu/nyckelharpa, charango, darbuka, noitarumpu, serpentti, vuvuzela, pajupilli
+# Nimeä Suomen presidentti
+Sauli Niinistö, Alexander Stubb, Tarja Halonen
+Urho Kekkonen, Mauno Koivisto, Martti Ahtisaari
+Carl Gustaf Emil Mannerheim/Mannerheim/C. G. E. Mannerheim, J. K. Paasikivi/Juho Kusti Paasikivi
+Risto Ryti, P. E. Svinhufvud/Pehr Evind Svinhufvud
+Kyösti Kallio, K. J. Ståhlberg/Kaarlo Juho Ståhlberg, Lauri Kristian Relander/L. K. Relander

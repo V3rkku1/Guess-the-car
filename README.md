@@ -62,3 +62,5 @@ Skinport allows only a few requests per five minutes.
 Skin price duel and the Skin upgrader use the same file; Auction uses the Verkkokauppa.com products from €100 up.
 
 The Gaming quiz lives in `src/data/gaming.ts` (release years and studios checked against Wikidata); its CS2 skin pictures come from the case data.
+
+Syväsukellus (Finnish) reads `src/data/dive.json`, built with `npm run dive`: everyday categories are written by hand in `scripts/data/dive.txt`, the rest are complete lists from Wikidata.

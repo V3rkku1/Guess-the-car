@@ -309,3 +309,17 @@ select.pin { cursor: pointer; min-width: 14em; }
 /* Inside a game the top bar shows the game's name instead of the site's */
 body:not(:has(#home.on)) .mark { display: none; }
 body:not(:has(#home.on)) .tag { width: auto; order: 0; font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+/* Syväsukellus */
+.sea { position: relative; height: 420px; margin: 16px 0; border-radius: 12px; overflow: hidden; color: #fff; background: linear-gradient(#5cc6ee, #1b86c4 8%, #0d5596 25%, #08305f 50%, #041530 75%, #01040c) top / 100% var(--deep) no-repeat #01040c; }
+.sea::before { content: ''; position: absolute; inset: 0 0 auto; height: 45%; background: repeating-linear-gradient(100deg, #ffffff1f 0 26px, transparent 26px 90px); mask-image: linear-gradient(#000, transparent); }
+.smark { position: absolute; left: 0; right: 0; padding-left: 10px; border-top: 1px dashed #ffffff2e; font-size: .75rem; color: #ffffffa8; }
+.sfish { position: absolute; left: -40px; font-size: 1.5rem; opacity: .55; transform: scaleX(-1); animation: swim linear infinite; }
+@keyframes swim { to { left: calc(100% + 40px); } }
+.sub { position: absolute; display: grid; justify-items: center; width: 84px; margin-left: -42px; transform: translateY(-12px); text-align: center; font-size: .8rem; line-height: 1.15; text-shadow: 0 1px 3px #000; animation: sink 2s cubic-bezier(.3, 0, .2, 1); }
+.sub svg { width: 56px; filter: drop-shadow(0 3px 6px #0008); }
+.sub.me svg { filter: drop-shadow(0 0 8px #fff); }
+.sub b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes sink { from { top: var(--from); } }
+.dlocked { margin: 8px 0 0; font-size: 1.6rem; font-weight: 800; }
+@media (max-width: 480px) { .sea { height: 340px; } .sub { width: 44px; margin-left: -22px; font-size: .68rem; } .sub svg { width: 38px; } }
+@media (prefers-reduced-motion: reduce) { .sub, .sfish { animation: none; } .sfish { left: 80%; } }

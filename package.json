@@ -10,7 +10,8 @@
     "prices": "node scripts/prices.mjs",
     "photos": "esbuild scripts/photos.ts --bundle --platform=node --format=esm --log-level=warning --outfile=node_modules/.cache/photos.mjs && node node_modules/.cache/photos.mjs",
     "shows": "node scripts/shows.mjs",
-    "cases": "node scripts/cases.mjs"
+    "cases": "node scripts/cases.mjs",
+    "dive": "node scripts/dive.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

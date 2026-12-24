@@ -9,6 +9,7 @@ import { PROMPTS, match } from './rare';
 import { SFX } from './sound';
 import { offersFor, settle, starter, upgradeAsk, upgradeReveal } from './upgrade';
 import { load, save } from './storage';
+import { diveAsk, diveMatch, diveReady, diveReveal, inFinnish, loadDive, nextDive, settleDive, type Dive } from './dive';
 import { esc, eur, $, rnd, shuffle } from './util';
 
 // Online lobbies over WebRTC with PeerJS's free public server; the host's browser runs the game and sends
@@ -16,10 +17,10 @@ import { esc, eur, $, rnd, shuffle } from './util';
 // reconnecting after a dropped connection.
 // shortcut: public PeerJS server + its free TURN relay, fine for casual play; host our own if it gets unreliable.
 type Phase = 'lobby' | 'ask' | 'reveal';
-type Kind = 'price' | 'hl' | 'height' | 'quiz' | 'rare' | 'case' | 'skins' | 'upgrade' | 'auction';
+type Kind = 'price' | 'hl' | 'height' | 'quiz' | 'rare' | 'case' | 'skins' | 'upgrade' | 'auction' | 'dive';
 interface Quiz { q: string; opts: string[]; src?: string; a?: number; why?: string }
 interface State { kind: Kind; cat: string; name: string; code: string; phase: Phase; round: number; rounds: number; timer: number; left: number | null;
-  product: [number, string, number?, string?, string?] | null; quiz: Quiz | null; rare: {p: number; gem?: number} | null; pair: [number, string, number?][] | null; h: [number, number] | null; picks: number[]; cases: number[]; crazy: boolean; teams: boolean; fast: boolean; bots: number; players: Player[] }
+  product: [number, string, number?, string?, string?] | null; quiz: Quiz | null; rare: {p: number; gem?: number} | null; pair: [number, string, number?][] | null; h: [number, number] | null; dive: Dive | null; picks: number[]; cases: number[]; crazy: boolean; teams: boolean; fast: boolean; bots: number; players: Player[] }
 
 const PREFIX = 'guess-the-car-price-';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
@@ -76,12 +77,13 @@ export const PARTY = {
   skins: 'Two CS2 skins with close prices. Pick the one that costs more. A right pick scores 100 points and the fastest right pick 50 more.',
   upgrade: 'Everyone starts with the same €5 CS2 skin. Each round, risk it for a better one at fair odds or keep it. Lose and you are back to the starter. The most valuable skin at the end wins. Play money only.',
   auction: 'Everyone gets €5,000 for the whole game. Bid in secret on real products: the highest bid pays, and scores the real price minus the bid. Alone you bid against a bot.',
+  dive: 'Saat kategorian ja yhden vastauksen. Tuttu vastaus jää pintaan, harvinainen vie sukellusveneesi pohjaan asti. Kaikki sukeltavat yhtä aikaa, ja syvimmälle päässyt voittaa.',
 };
 export async function partySetup(k: keyof typeof PARTY, error = '') {
   leaveOnline();
   $('sub').textContent = GAMES[k][0];
   el().innerHTML = '<p class="intro">Loading…</p>';
-  try { await (k === 'auction' ? loadProducts() : loadCases()); } catch { el().innerHTML = '<p class="perror">Could not load the game. Check your connection and try again.</p>'; return; }
+  try { await (k === 'auction' ? loadProducts() : k === 'dive' ? loadDive() : loadCases()); } catch { el().innerHTML = '<p class="perror">Could not load the game. Check your connection and try again.</p>'; return; }
   el().innerHTML = `<div class="phero"><div><h2 class="hello">${GAMES[k][0]}</h2><p class="intro">${PARTY[k]}</p></div></div><div class="pmode" id="online"></div>`;
   onlineSetup(error, k);
 }
@@ -103,7 +105,7 @@ export function onlineSetup(error: string, k: Kind = 'price') {
       <button class="big" id="ohost">Create lobby</button></div>
     <div><h3 class="group">Have a code?</h3><p class="hint">Type the 5-letter code from the host.</p>
       <div class="row"><input class="pin pcodein" id="ocode" maxlength="5" placeholder="ABCDE" value="${esc(code)}" aria-label="Invite code" autocapitalize="characters"><button class="big${code ? '' : ' alt'}" id="ojoin">Join</button></div></div></div>`;
-  const name = () => $<HTMLInputElement>('oname').value.trim().slice(0, 20) || 'Player';
+  const name = () => $<HTMLInputElement>('oname').value.trim().slice(0, 20) || (k === 'dive' ? 'Pelaaja' : 'Player');
   $('oname').oninput = () => save('priceOnlineName', $<HTMLInputElement>('oname').value.trim().slice(0, 20)); // remembered for next time
   $('ohost').onclick = () => { const n = name(); wait('Creating lobby…'); host(n); };
   $('ojoin').onclick = () => {
@@ -126,7 +128,7 @@ async function host(name: string) {
   peer.on('open', () => {
     isHost = true; me = 'host';
     players = [{key: 'host', name, score: 0}];
-    st = {kind, code, phase: 'lobby', round: 0, left: null, product: null, quiz: null, rare: null, pair: null, h: null, picks: [-1, -1, -1, -1, -1], cases: [], crazy: false, teams: false, fast: false, bots: 0, cat: '', name: '', rounds: 0, timer: 0};
+    st = {kind, code, phase: 'lobby', round: 0, left: null, product: null, quiz: null, rare: null, pair: null, h: null, dive: null, picks: [-1, -1, -1, -1, -1], cases: [], crazy: false, teams: false, fast: false, bots: 0, cat: '', name: '', rounds: 0, timer: 0};
     pickGame(kind === 'quiz' ? `${quizMode}:${catsOf(quizMode)[0]}` : kind);
     sync();
   });
@@ -137,7 +139,7 @@ async function host(name: string) {
 }
 // One lobby, any game: the host switches between them. Quiz games are "mode:category".
 const GAMES = {price: ['Guess the price', 10, 0], hl: ['Higher or lower', 10, 0], height: ['Guess the height', 10, 0], rare: ['Rare finds', 5, 60], case: ['CS2 case battle', 5, 0],
-  skins: ['Skin price duel', 10, 0], upgrade: ['Skin upgrader', 10, 0], auction: ['Auction', 10, 0]} as const;
+  skins: ['Skin price duel', 10, 0], upgrade: ['Skin upgrader', 10, 0], auction: ['Auction', 10, 0], dive: ['Syväsukellus', 7, 25]} as const;
 async function pickGame(v: string) {
   const [m, cat] = v.split(':');
   if (cat !== undefined && MODES[Number(m)] && catsOf(Number(m)).includes(cat)) {
@@ -147,6 +149,7 @@ async function pickGame(v: string) {
     const [name, rounds, timer] = GAMES[v as keyof typeof GAMES];
     Object.assign(st, {kind: v, cat: '', name, rounds, timer});
     if (v === 'price' || v === 'hl' || v === 'auction') await loadProducts().catch(() => {});
+    if (v === 'dive') await loadDive().catch(() => {});
     if (v === 'case' || v === 'skins' || v === 'upgrade') await loadCases().catch(() => {});
   } else return;
   kind = st.kind;
@@ -168,6 +171,11 @@ function onMessage(key: string, d: Record<string, unknown>, c?: DataConnection) 
   if (d.t === 'word' && st.rare) { // Rare finds: the host checks every answer itself
     const i = match(PROMPTS[st.rare.p], String(d.v).slice(0, 60));
     if (i >= 0 && !p.words!.includes(i)) { p.words!.push(i); sync(); }
+    return;
+  }
+  if (st.kind === 'dive') { // one answer from the list locks the player in; the host checks it itself
+    const i = d.t === 'word' && st.dive ? diveMatch(st.dive.p, String(d.v).slice(0, 60)) : -1;
+    if (i >= 0) { p.pick = i; p.done = true; if (!allDone()) sync(); }
     return;
   }
   if (d.t !== 'guess' && d.t !== 'pick' && d.t !== 'done') return;
@@ -220,7 +228,8 @@ async function ask() {
       const rare = PROMPTS[i].answers.map((a, j) => a.rare ? j : -1).filter(j => j >= 0);
       answer = rare.length ? rare[rnd(rare.length)] : rnd(PROMPTS[i].answers.length);
       st.rare = {p: i};
-    } else if (st.kind === 'height') st.h = hPairs[st.round];
+    } else if (st.kind === 'dive') st.dive = nextDive(used);
+    else if (st.kind === 'height') st.h = hPairs[st.round];
     else if (st.kind === 'hl' || st.kind === 'skins') {
       const [a, b] = items.slice(st.round * 2, st.round * 2 + 2);
       answer = a[2] >= b[2] ? 0 : 1;
@@ -247,6 +256,7 @@ function reveal() {
   if (st.kind === 'price') { st.product = items[st.round]; scoreRound(players, items[st.round][2]); return sync(); }
   if (st.kind === 'auction') { st.product = items[st.round]; settleAuction(players, items[st.round][2]); return sync(); }
   if (st.kind === 'upgrade') { players.forEach(p => settle(p, start0)); return sync(); }
+  if (st.kind === 'dive') { settleDive(players, st.dive!); return sync(); }
   if (st.kind === 'height') { scoreRound(players, HEIGHTS[st.h![1]][1]); return sync(); }
   if (st.kind === 'case') {
     for (const p of players) { p.drop = openCase(st.cases[st.round]); (p.drops ??= []).push(p.drop); p.score = Math.round((p.score + dropPrice(p.drop)) * 100) / 100; }
@@ -386,8 +396,10 @@ function rareHtml(s: State, mine?: Player) {
     ${s.round + 1 === of ? `<h3 class="group">Final scores</h3>${board(s.players, true)}` : board(s.players)}`;
 }
 
+inFinnish(() => (last?.kind ?? kind) === 'dive');
 function render(s: State) {
   last = s;
+  if (s.kind === 'dive' && !diveReady()) return void loadDive().then(() => { if (last === s) render(s); }, () => fail('Could not load the game. Check your connection and try again.'));
   const mine = s.players.find(p => p.key === me);
   if (s.phase === 'lobby' && s.players.length > seenPlayers && seenPlayers) SFX.life(); // someone joined
   seenPlayers = s.players.length;
@@ -401,7 +413,7 @@ function render(s: State) {
   }
   if (s.phase === 'ask' && !shown.startsWith(`ask|${s.round}|`)) { myPick = -1; myWords = []; myPx = PX; } // a new question
   shown = key;
-  const of = Number(s.rounds), price = s.kind === 'price', unit = {price: 'products', hl: 'pairs', height: 'rounds', quiz: 'questions', rare: 'rounds', case: 'cases', skins: 'pairs', upgrade: 'rounds', auction: 'products'}[s.kind];
+  const of = Number(s.rounds), price = s.kind === 'price', unit = {price: 'products', hl: 'pairs', height: 'rounds', quiz: 'questions', rare: 'rounds', case: 'cases', skins: 'pairs', upgrade: 'rounds', auction: 'products', dive: 'rounds'}[s.kind];
   const leave = `<button class="big alt" id="oleave">Leave</button>`;
   const hostBtn = (id: string, text: string) => isHost ? `<button class="big" id="${id}">${text}</button>` : '';
   const waiting = isHost ? '' : '<p class="hint">Waiting for the host…</p>';
@@ -417,8 +429,8 @@ function render(s: State) {
       <button class="big alt" id="ocopy">Copy invite link</button></div>
       <div><h3 class="group">${esc(s.name)} · players, up to 8</h3><div id="oplayers">${playerList(s)}</div>
       ${battle ? (isHost ? cats + rule('Winner', 'crazy', ['Highest total', 'Lowest total (crazy)']) + rule('Sides', 'teams', ['Everyone for themselves', 'Two teams']) + rule('Speed', 'fast', ['Normal', 'Fast']) + rule('Bots', 'bots', ['0', '1', '2', '3']) : `<p class="hint">${s.crazy ? 'Crazy mode: the lowest total wins. ' : ''}${s.teams ? 'Two teams. ' : ''}${s.bots ? `${Number(s.bots)} bots. ` : ''}Waiting for the host to start…</p>`) + pickedHtml(s.picks, isHost)
-        : isHost ? cats + pcats + pick('rounds', unit[0].toUpperCase() + unit.slice(1), price ? [5, 10, 20, 30, 50] : ['hl', 'height', 'skins', 'upgrade', 'auction'].includes(s.kind) ? [5, 10, 20] : s.kind === 'rare' ? [3, 5, 8, 10] : [10, 15, 20, 30], of, n => String(n))
-        + pick('timer', 'Timer', s.kind === 'rare' ? [30, 60, 90] : [0, 15, 30, 60], Number(s.timer), n => n ? n + ' s' : 'Off') + (s.kind === 'auction' ? rule('Bots', 'bots', ['0', '1', '2', '3']) : '')
+        : isHost ? cats + pcats + pick('rounds', unit[0].toUpperCase() + unit.slice(1), price ? [5, 10, 20, 30, 50] : ['hl', 'height', 'skins', 'upgrade', 'auction'].includes(s.kind) ? [5, 10, 20] : s.kind === 'rare' ? [3, 5, 8, 10] : s.kind === 'dive' ? [5, 7, 10] : [10, 15, 20, 30], of, n => String(n))
+        + pick('timer', 'Timer', s.kind === 'rare' ? [30, 60, 90] : s.kind === 'dive' ? [15, 25, 40] : [0, 15, 30, 60], Number(s.timer), n => n ? n + ' s' : 'Off') + (s.kind === 'auction' ? rule('Bots', 'bots', ['0', '1', '2', '3']) : '')
         : `<p class="hint">${of} ${unit}${s.timer ? `, ${Number(s.timer)} seconds each` : ''}. Waiting for the host to start…</p>`}
       ${NO_FLAG.includes(s.kind) ? '' : '<p class="hint">Switching to another tab or app during a question shows up as “left the page”.</p>'}
       <div class="row">${hostBtn('ostart', battle ? 'Start battle' : 'Start game')}${leave}</div></div></div>${battle && isHost ? shopHtml(s.picks.length >= 20) : ''}`;
@@ -459,6 +471,7 @@ function render(s: State) {
     const auction = s.kind === 'auction', body = price || auction ? head(s.round + 1, of, s.round, s.product![0], s.product![1],
       mine?.done ? '<p class="hint">Locked in. Waiting for the others…</p>' : `<form id="oform" class="row"><input class="pin" id="oguess" inputmode="decimal" autocomplete="off" placeholder="0,00 €" aria-label="${auction ? 'Your bid' : 'Your guess'} in euros"><button class="big">${auction ? 'Bid' : 'Lock in'}</button>${auction ? '<button type="button" class="big alt" id="opass">Pass</button>' : ''}</form>${auction ? `<p class="hint">You have ${eur(Number(mine?.cash))} left. The highest bid pays.</p>` : ''}`)
       : s.kind === 'rare' ? rareHtml(s, mine)
+      : s.kind === 'dive' ? diveAsk(s.dive!, s.round + 1, of, s.players, me, myWords[0], mine?.done)
       : s.kind === 'upgrade' ? upgradeAsk(s.round + 1, of, mine, myPick)
       : s.kind === 'hl' || s.kind === 'skins' ? hlHtml(s, mine) + (mine?.done ? '<p class="hint">Locked in. Waiting for the others…</p>' : '')
       : s.kind === 'height' ? heightHtml(s, mine)
@@ -466,6 +479,17 @@ function render(s: State) {
     const doneBtn = s.kind === 'rare' && !mine?.done ? '<button class="big alt" id="rdone">I’m done</button>' : '';
     el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${body}<div id="oplayers">${playerList(s)}</div><div class="row">${doneBtn}${hostBtn('oreveal', 'Reveal now')}${leave}</div>`;
     if (s.kind === 'height' && !mine?.done) heightControls(s);
+    const df = document.getElementById('dform');
+    if (df) {
+      const input = $<HTMLInputElement>('dword');
+      input.focus({preventScroll: true});
+      df.onsubmit = e => {
+        e.preventDefault();
+        const i = diveMatch(s.dive!.p, input.value);
+        if (i >= 0) { myWords = [i]; SFX.sel(); send({t: 'word', v: input.value}); }
+        else if (input.value.trim()) { $('dmsg').textContent = `“${input.value.trim()}” ei ole listalla. Kokeile toista.`; input.select(); }
+      };
+    }
     const rf = document.getElementById('rform');
     if (rf) {
       const pr = PROMPTS[Number(s.rare!.p)], input = $<HTMLInputElement>('rword');
@@ -506,6 +530,9 @@ function render(s: State) {
       const [id, name, cost] = s.product!;
       el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${auctionHtml(s.round + 1, of, id, name, s.players)}<div id="oplayers"></div>${waiting}<div class="row">${next}${leave}</div>`;
       countUp(Number(cost), end);
+    } else if (s.kind === 'dive') {
+      el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${diveReveal(s.dive!, s.round + 1, of, s.players, me)}<div id="oplayers"></div>${waiting}<div class="row">${next}${leave}</div>`;
+      if (end) SFX.win(); else if (mine?.pts) SFX.ok(); else SFX.bad();
     } else if (s.kind === 'upgrade') {
       el().style.setProperty('--spin', '2.5s');
       el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${upgradeReveal(s.round + 1, of, s.players, me)}<div id="oplayers"></div><div class="clate">${waiting}<div class="row">${next}${leave}</div></div>`;
