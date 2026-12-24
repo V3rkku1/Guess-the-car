@@ -50,3 +50,10 @@ and deals unseen ones first.
 
 `npm run shows` (about 10 minutes, no key) takes the 300 most popular English-language series on [TVmaze](https://www.tvmaze.com)
 (data CC BY-SA) with six episode stills each and writes `src/data/shows.json`. The frames are loaded from TVmaze's image host.
+
+### CS2 case battle
+
+`npm run cases` (about a minute, no key, needs `curl`) writes `src/data/cases.json`: 12 cases with their skins and pictures
+from the Steam Community Market and EUR prices from [Skinport](https://skinport.com). Steam does not list which knives a case
+can drop, so those are the `CASES` table in `scripts/cases.mjs`. Rarity odds in `src/cases.ts` are Valve's published ones.
+Skinport allows only a few requests per five minutes.

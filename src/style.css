@@ -54,6 +54,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 40px 16px 64px; }
 .game-card { cursor: pointer; display: flex; flex-direction: column; padding: 0 0 16px; text-align: left; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--card); transition: border-color .15s; }
 .game-card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; margin-bottom: 14px; background: var(--panel); }
 .game-card img.white { object-fit: contain; padding: 16px; background: #fff; }
+.game-card img.case { object-fit: contain; padding: 16px; }
 .game-card:hover { border-color: var(--muted); }
 .game-card > span { padding: 0 16px; }
 .gname { font-weight: 700; font-size: 1.35rem; }
@@ -231,3 +232,20 @@ select.pin { cursor: pointer; min-width: 14em; }
 #hrange { flex: 1; min-width: 200px; accent-color: var(--acc); }
 .hobj { filter: brightness(0) invert(.92); } /* emoji as a plain silhouette */
 :root[data-theme=light] .hobj { filter: brightness(0); }
+/* CS2 case battle. --r = rarity colour; .clate appears when the reels stop. */
+.ccase { text-align: center; }
+.ccase img { width: min(256px, 70%); aspect-ratio: 1; object-fit: contain; }
+.ccase p { margin: 0 0 16px; font-size: 1.4rem; font-weight: 700; }
+.ccase + .row { justify-content: center; }
+.creels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; margin: 12px 0 20px; }
+.creel { min-width: 0; }
+.cname { margin: 0 0 6px; font-weight: 700; }
+.cwin { position: relative; height: 96px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.cwin::after { content: ''; position: absolute; inset: 0 auto 0 50%; border-left: 2px solid var(--acc); }
+.cstrip { position: absolute; left: 50%; display: flex; transform: translateX(calc((var(--stop) + .5) * -96px)); animation: creel 3.5s cubic-bezier(.1, .7, .1, 1); }
+.cstrip span { flex: none; width: 96px; height: 94px; padding: 6px; border-bottom: 5px solid var(--r); }
+.cstrip img { width: 100%; height: 100%; object-fit: contain; }
+@keyframes creel { from { transform: translateX(-384px); } }
+.clate { animation: rise .3s 3.5s backwards; }
+.cdrop { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0 0; padding-left: 10px; border-left: 4px solid var(--r); }
+.cdrop small { display: block; color: var(--muted); }
