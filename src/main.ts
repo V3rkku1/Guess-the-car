@@ -3,7 +3,7 @@ import { CATS } from './data/cars';
 import { MODES, carKeys } from './data/modes';
 import { drawQuestion, questionPool, subtitle, title, type Difficulty, type Question } from './questions';
 import { photo, wikiUrl } from './photos';
-import { caseSetup, heightSetup, hlSetup, leaveOnline, quizSetup, rareSetup } from './online';
+import { PARTY, caseSetup, heightSetup, hlSetup, leaveOnline, partySetup, quizSetup, rareSetup } from './online';
 import { priceSetup } from './price';
 import { SFX } from './sound';
 import { OPT, STATS, load, save, type Options } from './storage';
@@ -50,6 +50,7 @@ $('games').onclick = e => {
   else if (m === 'hl') openHl();
   else if (m === 'height') { show('price'); heightSetup(); $('sub').textContent = 'Guess the height'; }
   else if (m === 'case') openCase();
+  else if (m && m in PARTY) openParty(m);
   else if (m) { mode = Number(m); save('carMode', mode); show('menu'); }
 };
 
@@ -60,6 +61,7 @@ const openOnline = (m: number) => {
 };
 const openHl = () => { show('price'); hlSetup(); $('sub').textContent = 'Higher or lower'; };
 const openCase = () => { show('price'); caseSetup(); $('sub').textContent = 'CS2 case battle'; };
+const openParty = (m: string) => { show('price'); partySetup(m as keyof typeof PARTY); };
 const openRare = () => { show('price'); rareSetup(); $('sub').textContent = 'Rare finds'; };
 $('qonline').onclick = () => openOnline(mode);
 
@@ -285,8 +287,8 @@ function show(id: 'home' | 'menu' | 'play' | 'price') {
 }
 $('cats').onclick = e => { const b = (e.target as Element).closest<HTMLElement>('.cat'); if (b) start(b.dataset.cat!); };
 show('home');
-const invite = new URLSearchParams(location.search), g = invite.get('g'); // invite link: ?join=CODE&g=price, hl, rare, height, case or a quiz mode number
-if (invite.has('join')) { if (g === 'rare') openRare(); else if (g === 'hl') openHl(); else if (g === 'case') openCase(); else if (g === 'height') { show('price'); heightSetup(); } else if (g !== null && g !== 'price' && MODES[Number(g)]) openOnline(Number(g)); else { show('price'); priceSetup(); } }
+const invite = new URLSearchParams(location.search), g = invite.get('g'); // invite link: ?join=CODE&g=price, hl, rare, height, case, skins, upgrade, auction or a quiz mode number
+if (invite.has('join')) { if (g === 'rare') openRare(); else if (g === 'hl') openHl(); else if (g === 'case') openCase(); else if (g && g in PARTY) openParty(g); else if (g === 'height') { show('price'); heightSetup(); } else if (g !== null && g !== 'price' && MODES[Number(g)]) openOnline(Number(g)); else { show('price'); priceSetup(); } }
 
 // Test hook for the Playwright smoke tests (dev server only).
 if (import.meta.env.DEV) Object.assign(window, {game: {start, questionPool, get S() { return S; }}});

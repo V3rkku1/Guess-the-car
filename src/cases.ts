@@ -1,5 +1,5 @@
-import { esc, eur, type Player } from './price';
-import { rnd } from './util';
+import { esc, eur, type Player, type Product } from './price';
+import { rnd, shuffle } from './util';
 
 // CS2 case battle: everyone opens the same cases, the highest total value wins (crazy mode: the lowest). Play money only.
 // Data from `npm run cases`; prices are EUR by wear, 0 = that wear does not exist.
@@ -52,8 +52,26 @@ const P = (score: number, n: number, team?: number) => ({name: '', score, team, 
 const won = (crazy: boolean, teams = false) => winners([P(5, 2, 0), P(9, 2, 1), P(6, 2, 0), P(1, 1, 1)], 2, {crazy, teams}).map(p => p.score).join();
 console.assert(won(false) === '9' && won(true) === '5' && won(false, true) === '5,6' && won(true, true) === '9', 'case winners');
 
+// Every skin and wear on sale once, for Skin price duel and the Upgrader. Same order for every player, so an index is enough to send.
+export interface Skin { name: string; icon: string; price: number; color: string }
+let SKINS: Skin[] = [];
+export function skins() {
+  if (!SKINS.length) SKINS = [...new Map(CASES.flatMap(c => c[2]).map(i => [i[0], i])).values()].flatMap(([name, icon, rarity, prices]) => prices.flatMap((price, w) =>
+    price ? [{name: name.includes('|') ? `${name} (${WEAR[w]})` : name, icon, price, color: COLOR[rarity]}] : []));
+  return SKINS;
+}
+// Skin price duel: pairs of different skins 10 to 40% apart, no pennies.
+export function skinPairs(n: number): Product[] {
+  const all = skins().map((s, i): Product => [i, s.name, s.price, '', '']).filter(p => p[2] >= 1), base = (p: Product) => p[1].split(' (')[0];
+  return shuffle(all).slice(0, n).flatMap(a => {
+    const near = all.filter(p => { const r = Math.max(p[2], a[2]) / Math.min(p[2], a[2]); return r > 1.1 && r < 1.4 && base(p) !== base(a); });
+    return shuffle([a, near[rnd(near.length)] ?? all.find(p => p[2] !== a[2])!]);
+  });
+}
+
 const iconUrl = (id: string, w: number) => `https://community.steamstatic.com/economy/image/${id}/${w}x${w}f`;
 const icon = (id: string, w: number) => `<img src="${esc(iconUrl(id, w))}" alt="" onerror="this.remove()">`;
+export { icon as iconHtml, iconUrl };
 const short = (name: string) => name.replace(/^Operation | Weapon(?= Case)/g, '').replace(/ Case$/, '');
 export const preload = (i?: number) => CASES[i ?? -1]?.[2].forEach(it => { new Image().src = iconUrl(it[1], 192); }); // ready before the reel spins
 

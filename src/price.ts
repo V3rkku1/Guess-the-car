@@ -13,8 +13,8 @@ export const loadProducts = async () => { if (!PRODUCTS.length) PRODUCTS = (awai
 export const priceCats = () => ['', ...new Set(PRODUCTS.map(p => p[4]))];
 const inCat = (cat: string) => cat ? PRODUCTS.filter(p => p[4] === cat) : PRODUCTS;
 // Each device remembers the products it has played and deals unseen ones first; once all in the category are seen it starts over.
-export function pickProducts(n: number, cat: string): Product[] {
-  const pool = inCat(cat), seen = new Set(load<number[]>('priceSeen', []));
+export function pickProducts(n: number, cat: string, min = 0): Product[] {
+  const pool = inCat(cat).filter(p => p[2] >= min), seen = new Set(load<number[]>('priceSeen', []));
   let fresh = pool.filter(p => !seen.has(p[0]));
   if (fresh.length < n) { pool.forEach(p => seen.delete(p[0])); fresh = pool; }
   // At most one per family ("Apple Watch", "Oura Ring") so one game is not ten colours of the same watch.
@@ -39,7 +39,7 @@ console.assert(points(10, 10) === 100 && points(15, 10) === 0 && points(11, 10) 
 export const parseGuess = (s: string) => { const n = parseFloat(s.replace(',', '.').replace(/[^\d.]/g, '')); return isFinite(n) ? n : null; };
 
 // left = switched tab or window during this question, away = how often this game (the cheater detector).
-export interface Player { key?: string; name: string; score: number; guess?: number | null; pick?: number | null; at?: number; pts?: number; best?: boolean; done?: boolean; left?: boolean; away?: number; words?: number[]; count?: number; drop?: Drop | null; drops?: Drop[]; team?: number }
+export interface Player { key?: string; name: string; score: number; guess?: number | null; pick?: number | null; at?: number; pts?: number; best?: boolean; done?: boolean; left?: boolean; away?: number; words?: number[]; count?: number; drop?: Drop | null; drops?: Drop[]; team?: number; cash?: number; skin?: number; offers?: number[]; from?: number; to?: number | null; roll?: number }
 export const flag = (p: Player, round = false) => round ? (p.left ? ' <small class="cheat">left the page</small>' : '')
   : p.away ? ` <small class="cheat">left the page ${Number(p.away)}×</small>` : '';
 export function scoreRound(ps: Player[], price: number) {
@@ -52,10 +52,10 @@ export function scoreRound(ps: Player[], price: number) {
   }
 }
 
-export const board = (ps: Player[], final = false) => {
+export const board = (ps: Player[], final = false, show: (n: number) => string = String) => {
   const top = Math.max(1, ...ps.map(p => Number(p.score))), best = ps.filter(p => p.score === Math.max(...ps.map(p => p.score)));
   return (final && ps.length > 1 ? `<p class="winner">${best.length > 1 ? 'A tie between ' : 'Winner: '}${best.map(p => esc(p.name)).join(' and ')}</p>` : '') + `<ol class="pboard${final ? ' final' : ''}">${[...ps].sort((a, b) => b.score - a.score)
-    .map(p => `<li><span>${esc(p.name)}${flag(p)}</span><b>${Number(p.score)}</b><i style="width:${p.score / top * 100}%"></i></li>`).join('')}</ol>`;
+    .map(p => `<li><span>${esc(p.name)}${flag(p)}</span><b>${show(Number(p.score))}</b><i style="width:${Math.max(0, p.score / top * 100)}%"></i></li>`).join('')}</ol>`;
 };
 // Images come from our own product list by id, never from another player, and load from Verkkokauppa's CDN.
 export const image = (id: number) => PRODUCTS.find(p => p[0] === Number(id))?.[3];
@@ -74,6 +74,25 @@ export function revealHtml(round: number, of: number, id: number, name: string, 
     <ol class="presults">${[...ps].sort((a, b) => (b.pts ?? 0) - (a.pts ?? 0))
       .map(p => `<li class="${p.best ? 'win' : ''}"><span>${esc(p.name)}${flag(p, true)}</span><span>${typeof p.guess === 'number' ? eur(p.guess) : '—'} <small>${off(p.guess)}</small></span><b>+${Number(p.pts)}</b></li>`).join('')}</ol>
     ${last ? `<h3 class="group">Final scores</h3>${board(ps, true)}` : board(ps)}`;
+}
+// Auction: sealed bids, the highest pays what it bid and scores the real price minus that; the earlier of two equal bids wins.
+export const BUDGET = 5000;
+export function settleAuction(ps: Player[], price: number) {
+  const [top] = ps.filter(p => p.guess! > 0).sort((a, b) => b.guess! - a.guess! || a.at! - b.at!);
+  if (!top) return;
+  const cents = (n: number) => Math.round(n * 100) / 100;
+  top.best = true; top.pts = cents(price - top.guess!); top.score = cents(top.score + top.pts); top.cash = cents(top.cash! - top.guess!);
+}
+const bids = [{guess: 80, at: 2}, {guess: 80, at: 1}, {guess: 0, at: 0}].map(b => ({name: '', score: 0, cash: BUDGET, ...b}) as Player);
+settleAuction(bids, 60);
+console.assert(bids[1].score === -20 && bids[1].cash === 4920 && !bids[0].best && bids[0].cash === BUDGET, 'auction');
+const signed = (n: number) => (n > 0 ? '+' : '') + eur(n);
+export function auctionHtml(round: number, of: number, id: number, name: string, ps: Player[]) {
+  const top = ps.find(p => p.best);
+  return `${head(round, of, round, id, name, `<p class="pprice" id="pprice">${eur(0)}</p><p class="hint">${top ? `${esc(top.name)} bought it for ${eur(top.guess!)}` : 'Nobody wanted it.'}</p>`)}
+    <ol class="presults">${[...ps].sort((a, b) => Number(b.best ?? 0) - Number(a.best ?? 0) || (b.guess ?? 0) - (a.guess ?? 0)).map(p => `<li class="${p.best ? 'win' : ''}"><span>${esc(p.name)}${flag(p, true)}</span>
+      <span>${p.guess ? eur(p.guess) : 'Passed'} <small>${eur(Number(p.cash))} left</small></span><b>${p.best ? signed(Number(p.pts)) : ''}</b></li>`).join('')}</ol>
+    <h3 class="group">${round === of ? 'Final profit' : 'Profit so far'}</h3>${board(ps, round === of, signed)}`;
 }
 // Count the price up from zero for a bit of drama.
 export function countUp(price: number, last: boolean) {

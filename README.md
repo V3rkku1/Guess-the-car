@@ -58,3 +58,5 @@ from the Steam Community Market and EUR prices from [Skinport](https://skinport.
 can drop, so those are the `CASES` table in `scripts/cases.mjs`, checked against csdb.gg, which also gives each skin's float range.
 Rarity odds in `src/cases.ts` are Valve's published ones; wear follows CSFloat's measurement of 50,000 skins.
 Skinport allows only a few requests per five minutes.
+
+Skin price duel and the Skin upgrader use the same file; Auction uses the Verkkokauppa.com products from €100 up.
