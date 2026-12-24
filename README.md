@@ -60,3 +60,5 @@ Rarity odds in `src/cases.ts` are Valve's published ones; wear follows CSFloat's
 Skinport allows only a few requests per five minutes.
 
 Skin price duel and the Skin upgrader use the same file; Auction uses the Verkkokauppa.com products from €100 up.
+
+The Gaming quiz lives in `src/data/gaming.ts` (release years and studios checked against Wikidata); its CS2 skin pictures come from the case data. Reaction duel and Aim duel measure times on each player's own device.

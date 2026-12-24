@@ -2,6 +2,7 @@
 // pick: reuse brands from other categories. series: a championship from series.ts.
 // Trivia: "question|correct|wrong|wrong|wrong", t2 = medium, t3 = hard.
 import { FOOTBALL } from './football';
+import { GAMING } from './gaming';
 import { MILITARY } from './military';
 import { ODD } from './odd';
 import { TV } from './tv';
@@ -14,6 +15,7 @@ export interface Category {
   pick?: string[];
   series?: string;
   odd?: string; // odd-one-out questions from these generators, '' = all
+  gaming?: string; // generated gaming questions: games, characters, skins or mix
   shows?: string; // TV show frame questions for these genres ("A|B"), '' = every show
   insignia?: string[][]; // rank picture questions: one group per difficulty, "Rank" (image "Rank M05.svg") or "Rank=File.svg"
   t1?: string[]; // easy trivia, only for trivia-only categories (no brands/pick/series)
@@ -601,4 +603,5 @@ export const CATS: Record<string, Category> = {
   ...MILITARY,
   ...TV,
   ...ODD,
+  ...GAMING,
 };

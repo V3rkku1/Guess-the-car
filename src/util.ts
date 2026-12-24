@@ -9,3 +9,5 @@ export const shuffle = <T>(a: readonly T[]): T[] => {
 };
 export const euro = (n: number) => '€' + n.toLocaleString('en');
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+export const eur = (n: number) => Number(n).toLocaleString('fi', {style: 'currency', currency: 'EUR'});
+export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);

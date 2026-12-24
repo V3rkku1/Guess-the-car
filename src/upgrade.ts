@@ -1,6 +1,6 @@
 import { iconHtml, skins, type Skin } from './cases';
-import { board, esc, eur, type Player } from './price';
-import { rnd } from './util';
+import { board, type Player } from './price';
+import { esc, eur, rnd } from './util';
 
 // Upgrader: everyone starts with the same cheap skin. Risk it for a dearer one at fair odds (its value / the target's value) or keep it;
 // a lost upgrade puts you back on the starter. Skins are indexes into skins(). Play money only.

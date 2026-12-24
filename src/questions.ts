@@ -1,4 +1,6 @@
 import { CATS } from './data/cars';
+import { gunSkins, loadCases } from './cases';
+import { CHARACTERS, VIDEO_GAMES } from './data/gaming';
 import { IMPORTED } from './data/imported';
 import { SERIES } from './data/series';
 import { photo } from './photos';
@@ -67,7 +69,7 @@ const insigniaOf = (cat: string, d: Difficulty): Question[] => {
   return g.map(([r, file = `${r} M05.svg`]) => ({q: 'Mikä sotilasarvo tämä on?', a: r, opts: [r, ...shuffle(ranks.filter(x => x !== r)).slice(0, 3)],
     pic: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replace(/ /g, '_'))}?width=300`}));
 };
-const triviaOnly = (cat: string) => cat !== 'All' && !CATS[cat].brands && !CATS[cat].pick && !CATS[cat].series && CATS[cat].shows === undefined && CATS[cat].odd === undefined;
+const triviaOnly = (cat: string) => cat !== 'All' && !CATS[cat].brands && !CATS[cat].pick && !CATS[cat].series && CATS[cat].shows === undefined && CATS[cat].odd === undefined && !CATS[cat].gaming;
 
 // TV shows, most popular first: [name, premiere year, "Genre/Genre", ...frame paths on TVmaze's image host].
 type Show = [string, number, string, ...string[]];
@@ -88,6 +90,8 @@ export const title = (cat: string) => cat === 'All' ? 'All cars' : CATS[cat].tit
 export const subtitle = (cat: string) => {
   if (CATS[cat]?.shows !== undefined) return `${showsOf(cat).length} shows`;
   if (CATS[cat]?.odd !== undefined) return 'Generated, never the same twice';
+  const gaming = CATS[cat]?.gaming;
+  if (gaming) return {games: `${VIDEO_GAMES.flat().length} games`, characters: `${CHARACTERS.flat().length} characters`, skins: 'Name the skin from its picture'}[gaming] ?? 'Everything mixed';
   const key = CATS[cat]?.series;
   if (key) { const l = SERIES[key].list; return `${new Set(l.map(c => c.name)).size} world champions · ${l[0].y}–${l.at(-1)!.y}`; }
   if (triviaOnly(cat)) return `${([1, 2, 3] as const).reduce((n, d) => n + (CATS[cat][`t${d}`]?.length ?? 0) + (CATS[cat].insignia?.[d - 1]?.length ?? 0), 0)} questions`;
@@ -125,6 +129,7 @@ function champPool(cat: string, d: Difficulty): Question[] {
 export function questionPool(cat: string, d: Difficulty): Question[] {
   if (CATS[cat]?.shows !== undefined) return showPool(cat, d);
   if (CATS[cat]?.odd !== undefined) return oddPool(CATS[cat].odd!, d);
+  if (CATS[cat]?.gaming) return gamingPool(CATS[cat].gaming!, d);
   if (CATS[cat]?.series) return champPool(cat, d);
   if (triviaOnly(cat)) return [...triviaOf([cat], d), ...insigniaOf(cat, d)];
   const cats = cat === 'All' ? Object.keys(CATS).filter(k => !CATS[k].series && !triviaOnly(k)) : [cat];
@@ -162,6 +167,7 @@ export function questionPool(cat: string, d: Difficulty): Question[] {
 
 // A random unused question, from easier pools if this one runs dry. Picture questions only come with a photo that loads.
 export async function drawQuestion(cat: string, d: Difficulty, used: Set<string>): Promise<{q: Question; src?: string}> {
+  if (['skins', 'mix'].includes(CATS[cat]?.gaming ?? '')) await loadCases().catch(() => {});
   const key = (x: Question) => x.q + '|' + x.a;
   let pool: Question[] = [];
   for (let k = d; k >= 1 && !pool.length; k--) pool = questionPool(cat, k as Difficulty).filter(x => !used.has(key(x)));
@@ -176,6 +182,31 @@ export async function drawQuestion(cat: string, d: Difficulty, used: Set<string>
   q = {...q, opts: shuffle(q.opts)};
   console.assert(new Set(q.opts).size === 4 && q.opts.includes(q.a), 'bad question', q);
   return {q, src};
+}
+
+// Gaming: release years are a step harder than studios. Skins: easy = pink and red, medium = purple, hard = blue ones.
+function gamingPool(kind: string, d: Difficulty): Question[] {
+  if (kind === 'mix') return [...['games', 'characters', 'skins'].flatMap(k => shuffle(gamingPool(k, d)).slice(0, 15)), ...shuffle(triviaOf(['GameTrivia'], d)).slice(0, 12)];
+  if (kind === 'characters') {
+    const all = [...new Set(CHARACTERS.flat().map(c => c.split('|')[1]))];
+    return CHARACTERS[d - 1].map(c => { const [name, from] = c.split('|'); return {q: `Which game or series is ${name} from?`, a: from, opts: [from, ...pick(all.filter(x => x !== from), 3)]}; });
+  }
+  if (kind === 'skins') {
+    const all = gunSkins(), of = [[2, 3], [1], [0]][d - 1];
+    return all.filter(s => of.includes(s.rarity)).flatMap(s => {
+      const wrong = pick(all.filter(x => x.gun === s.gun && x.skin !== s.skin), 3).map(x => x.skin);
+      return wrong.length === 3 ? [{q: `Which ${s.gun} skin is this?`, a: s.skin, opts: [s.skin, ...wrong], pic: s.pic}] : [];
+    });
+  }
+  const games = VIDEO_GAMES.map(l => l.map(g => g.split('|'))), flat = games.flat(), studios = [...new Set(flat.map(g => g[2]))], first = (s: string) => s.split(' ')[0];
+  const qs: Question[] = games[d - 1].map(([name, , by]) => ({q: `Which studio made ${name}?`, a: by, opts: [by, ...pick(studios.filter(x => first(x) !== first(by)), 3)]}));
+  for (const [name, y] of games[Math.max(0, d - 2)]) if (d > 1)
+    qs.push({q: `In which year did the full version of ${name} come out?`, a: y, opts: [y, ...pick([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5].map(n => +y + n).filter(n => n <= 2025), 3).map(String)]});
+  for (let n = 0; n < 15; n++) {
+    const four = shuffle(games.slice(0, d).flat()).filter((g, i, all) => all.findIndex(x => x[1] === g[1]) === i).slice(0, 4), old = four.reduce((a, b) => +b[1] < +a[1] ? b : a);
+    qs.push({q: 'Which of these games came out first?', a: old[0], opts: [old[0], ...four.filter(g => g !== old).map(g => g[0])], why: `${old[0]} came out in ${old[1]}.`});
+  }
+  return qs;
 }
 
 // Odd one out: three share something, the fourth does not. Easy = well-known things, hard = obscure ones.

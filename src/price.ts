@@ -2,7 +2,7 @@ import type { Drop } from './cases';
 import { leaveOnline, onlineSetup } from './online';
 import { SFX } from './sound';
 import { load, save } from './storage';
-import { $, rnd, shuffle } from './util';
+import { $, rnd, shuffle, esc, eur } from './util';
 
 // Online only (see online.ts). Prices and images come from `npm run prices`.
 export type Product = [id: number, name: string, price: number, image: string, cat: string];
@@ -31,8 +31,6 @@ export function partner(a: Product, cat: string): Product {
   return near[rnd(near.length)] ?? pool.find(p => p[2] !== a[2])!;
 }
 export const el = () => $('price');
-export const eur = (n: number) => Number(n).toLocaleString('fi', {style: 'currency', currency: 'EUR'});
-export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // Exact = 100, off by half the price or more = 0; the closest guess gets 50 more.
 export const points = (guess: number, price: number) => Math.max(0, Math.round(100 - 200 * Math.abs(guess - price) / price));
 console.assert(points(10, 10) === 100 && points(15, 10) === 0 && points(11, 10) === 80, 'price points');

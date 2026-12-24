@@ -1,5 +1,5 @@
-import { esc, eur, type Player, type Product } from './price';
-import { rnd, shuffle } from './util';
+import type { Player, Product } from './price';
+import { esc, eur, rnd, shuffle } from './util';
 
 // CS2 case battle: everyone opens the same cases, the highest total value wins (crazy mode: the lowest). Play money only.
 // Data from `npm run cases`; prices are EUR by wear, 0 = that wear does not exist.
@@ -60,6 +60,11 @@ export function skins() {
     price ? [{name: name.includes('|') ? `${name} (${WEAR[w]})` : name, icon, price, color: COLOR[rarity]}] : []));
   return SKINS;
 }
+// Every gun skin once with its picture, for the "Which skin is this?" quiz. No knives or gloves: their finishes look too alike.
+export const gunSkins = () => [...new Map(CASES.flatMap(c => c[2]).filter(i => i[2] < 4).map(i => [i[0], i])).values()].map(([name, icon, rarity]) => {
+  const [gun, skin] = name.split(' | ');
+  return {gun, skin, rarity, pic: iconUrl(icon, 360)};
+});
 // Skin price duel: pairs of different skins 10 to 40% apart, no pennies.
 export function skinPairs(n: number): Product[] {
   const all = skins().map((s, i): Product => [i, s.name, s.price, '', '']).filter(p => p[2] >= 1), base = (p: Product) => p[1].split(' (')[0];
