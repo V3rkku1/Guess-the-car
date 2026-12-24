@@ -26,20 +26,24 @@ const CURATED: Brand[] = Object.entries(CATS).flatMap(([cat, c]) => (c.brands ??
 // ("Maybach S-class" under Mercedes-Benz would make the brand question ambiguous).
 export const curatedBrands = new Set(CURATED.map(b => b.brand)); // before the imported list adds brands below
 export const curatedNames = new Set(CURATED.flatMap(b => b.models.map(m => m.toLowerCase())));
+// One car, one name: "RS 6" and "RS6", "CRX" and "CR-X" are the same; the first spelling (hand-picked) stays.
+const spelling = (m: string) => m.normalize('NFD').toLowerCase().replace(/[\u0300-\u036f\s-]/g, '');
+const curatedSpellings = new Set([...curatedNames].map(spelling));
 const allBrands = [...new Set([...CURATED.map(b => b.brand), ...Object.keys(IMPORTED)])];
 const brandWords = new RegExp(`\\b(${allBrands.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'gi');
 const namesOtherBrand = (m: string, own: string) => [...m.matchAll(brandWords)].some(x => x[0].toLowerCase() !== own.toLowerCase());
 const RAW_BRANDS = CURATED;
 for (const [brand, x] of Object.entries(IMPORTED)) {
-  const extra = x.models.split(',').filter(m => !curatedNames.has(m.toLowerCase()) && !namesOtherBrand(m, brand));
+  const extra = x.models.split(',').filter(m => !curatedSpellings.has(spelling(m)) && !namesOtherBrand(m, brand));
   const known = RAW_BRANDS.find(b => b.brand === brand);
   if (known) known.models.push(...extra);
   else if (x.cat) RAW_BRANDS.push({brand, cat: x.cat, country: x.country ?? CATS[x.cat].country!, models: extra});
 }
+RAW_BRANDS.forEach(b => { b.models = b.models.filter((m, i, all) => all.findIndex(x => spelling(x) === spelling(m)) === i); });
 // Drop model names used by 2+ brands so every question has exactly one right answer.
 const seen = new Map<string, number>();
 RAW_BRANDS.forEach(b => b.models.forEach(m => seen.set(m.toLowerCase(), (seen.get(m.toLowerCase()) ?? 0) + 1)));
-export const BRANDS: Brand[] = RAW_BRANDS.map(b => ({...b, models: [...new Set(b.models)].filter(m => seen.get(m.toLowerCase()) === 1)}))
+export const BRANDS: Brand[] = RAW_BRANDS.map(b => ({...b, models: b.models.filter(m => seen.get(m.toLowerCase()) === 1)}))
   .filter(b => b.models.length);
 const COUNTRIES = [...new Set(BRANDS.map(b => b.country))];
 

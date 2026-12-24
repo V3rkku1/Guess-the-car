@@ -53,7 +53,8 @@ and deals unseen ones first.
 
 ### CS2 case battle
 
-`npm run cases` (a few minutes, no key, needs `curl`) writes `src/data/cases.json`: 37 cases with their skins and pictures
+`npm run cases` (a few minutes, no key, needs `curl`) writes `src/data/cases.json`: all 42 weapon cases with their skins and pictures
 from the Steam Community Market and EUR prices from [Skinport](https://skinport.com). Steam does not list which knives or gloves a case
-can drop, so those are the `CASES` table in `scripts/cases.mjs`. Rarity odds in `src/cases.ts` are Valve's published ones.
+can drop, so those are the `CASES` table in `scripts/cases.mjs`, checked against csdb.gg, which also gives each skin's float range.
+Rarity odds in `src/cases.ts` are Valve's published ones; wear follows CSFloat's measurement of 50,000 skins.
 Skinport allows only a few requests per five minutes.

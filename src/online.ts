@@ -18,7 +18,7 @@ type Phase = 'lobby' | 'ask' | 'reveal';
 type Kind = 'price' | 'hl' | 'height' | 'quiz' | 'rare' | 'case';
 interface Quiz { q: string; opts: string[]; src?: string; a?: number; why?: string }
 interface State { kind: Kind; cat: string; name: string; code: string; phase: Phase; round: number; rounds: number; timer: number; left: number | null;
-  product: [number, string, number?, string?, string?] | null; quiz: Quiz | null; rare: {p: number; gem?: number} | null; pair: [number, string, number?][] | null; h: [number, number] | null; picks: number[]; cases: number[]; crazy: boolean; players: Player[] }
+  product: [number, string, number?, string?, string?] | null; quiz: Quiz | null; rare: {p: number; gem?: number} | null; pair: [number, string, number?][] | null; h: [number, number] | null; picks: number[]; cases: number[]; crazy: boolean; teams: boolean; fast: boolean; bots: number; players: Player[] }
 
 const PREFIX = 'guess-the-car-price-';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I mix-ups
@@ -66,7 +66,7 @@ export async function caseSetup(error = '') {
   el().innerHTML = '<p class="intro">Loading cases…</p>';
   try { await loadCases(); } catch { el().innerHTML = '<p class="perror">Could not load the cases. Check your connection and try again.</p>'; return; }
   el().innerHTML = `<div class="phero"><div><h2 class="hello">CS2 case battle</h2>
-    <p class="intro">Build a lineup from every CS2 weapon case. Everyone opens the same cases with the real drop odds and the most valuable haul wins. Alone you play against a bot. Play money only: nothing to buy, nothing to win.</p></div></div>
+    <p class="intro">Build a lineup from every CS2 weapon case. Everyone opens the same cases with the real drop odds and the most valuable haul wins. Play for yourself or in two teams, with bots if you like. Play money only: nothing to buy, nothing to win.</p></div></div>
     <div class="pmode" id="online"></div>`;
   onlineSetup(error, 'case');
 }
@@ -111,7 +111,7 @@ async function host(name: string) {
   peer.on('open', () => {
     isHost = true; me = 'host';
     players = [{key: 'host', name, score: 0}];
-    st = {kind, code, phase: 'lobby', round: 0, left: null, product: null, quiz: null, rare: null, pair: null, h: null, picks: [-1, -1, -1, -1, -1], cases: [], crazy: false, cat: '', name: '', rounds: 0, timer: 0};
+    st = {kind, code, phase: 'lobby', round: 0, left: null, product: null, quiz: null, rare: null, pair: null, h: null, picks: [-1, -1, -1, -1, -1], cases: [], crazy: false, teams: false, fast: false, bots: 0, cat: '', name: '', rounds: 0, timer: 0};
     pickGame(kind === 'quiz' ? `${quizMode}:${catsOf(quizMode)[0]}` : kind);
     sync();
   });
@@ -161,12 +161,16 @@ function onMessage(key: string, d: Record<string, unknown>, c?: DataConnection) 
   p.done = true;
   if (!allDone()) sync();
 }
-const dropBot = () => { players = players.filter(p => p.key !== 'bot'); }; // the opponent in a solo case battle
+const dropBot = () => { players = players.filter(p => !p.key?.startsWith('bot')); }; // case battle opponents
 const allDone = () => { if (st.phase !== 'ask' || !players.every(p => p.done)) return false; reveal(); return true; };
 
 function start() {
   dropBot();
-  if (st.kind === 'case' && players.length === 1) players.push({key: 'bot', name: 'Bot', score: 0});
+  if (st.kind === 'case') { // never alone, and even teams
+    const want = players.length + st.bots, full = Math.min(8, Math.max(2, st.teams ? want + want % 2 : want));
+    for (let n = 1; players.length < full; n++) players.push({key: 'bot' + n, name: 'Bot ' + n, score: 0});
+    players.forEach((p, i) => { p.team = i % 2; });
+  }
   if (st.kind === 'price') items = pickProducts(st.rounds, st.cat); else used = new Set();
   if (st.kind === 'hl') items = pickProducts(st.rounds, st.cat).flatMap(a => shuffle([a, partner(a, st.cat)])); // pairs close in price
   // Guess the height: a reference 0.2 to 3.2 times smaller, so the answer always fits the 10-380 px slider.
@@ -218,7 +222,7 @@ function reveal() {
   if (st.kind === 'height') { scoreRound(players, HEIGHTS[st.h![1]][1]); return sync(); }
   if (st.kind === 'case') {
     for (const p of players) { p.drop = openCase(st.cases[st.round]); (p.drops ??= []).push(p.drop); p.score = Math.round((p.score + dropPrice(p.drop)) * 100) / 100; }
-    if (st.round + 1 < st.rounds) tick = setTimeout(() => { st.round++; ask(); }, 5500);
+    if (st.round + 1 < st.rounds) tick = setTimeout(() => { st.round++; ask(); }, st.fast ? 2800 : 5500);
     return sync();
   }
   if (st.kind === 'rare') {
@@ -360,7 +364,7 @@ function render(s: State) {
   if (s.phase === 'lobby' && s.players.length > seenPlayers && seenPlayers) SFX.life(); // someone joined
   seenPlayers = s.players.length;
   $('sub').textContent = s.name;
-  const key = [s.phase, s.round, mine?.done, s.rounds, s.timer, s.kind, s.cat, s.crazy, s.picks?.join()].join('|');
+  const key = [s.phase, s.round, mine?.done, s.rounds, s.timer, s.kind, s.cat, s.crazy, s.teams, s.fast, s.bots, s.picks?.join()].join('|');
   // Same screen: only refresh the player list and top bar so a half-typed guess survives.
   if (key === shown && $('oplayers')) {
     $('oplayers').innerHTML = s.phase === 'reveal' ? '' : playerList(s);
@@ -377,23 +381,25 @@ function render(s: State) {
     const pick = (id: string, label: string, opts: number[], cur: number, text: (n: number) => string) =>
       `<div class="opt"><span>${label}</span>${opts.map(n => `<button class="chip" data-${id}="${n}" aria-pressed="${n === cur}">${text(n)}</button>`).join('')}</div>`;
     const cur = s.kind === 'quiz' ? `${quizMode}:${s.cat}` : s.kind, opt = (v: string, t: string) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
+    const rule = (label: string, key: 'crazy' | 'teams' | 'fast' | 'bots', names: string[]) => `<div class="opt"><span>${label}</span>${names.map((t, v) => `<button class="chip" data-rule="${key}" data-v="${v}" aria-pressed="${v === Number(s[key])}">${t}</button>`).join('')}</div>`;
     const battle = s.kind === 'case', cats = isHost ? `<div class="opt"><span>Game</span><select class="pin" id="ocat"><optgroup label="Party games">${Object.entries(GAMES).map(([k, [n]]) => opt(k, n)).join('')}</optgroup>
       ${MODES.map(([n], m) => `<optgroup label="${esc(n)}">${catsOf(m).map(c => opt(`${m}:${c}`, title(c))).join('')}</optgroup>`).join('')}</select></div>` : '';
     const pcats = price || s.kind === 'hl' ? `<div class="opt"><span>Category</span>${priceCats().map(c => `<button class="chip" data-pcat="${esc(c)}" aria-pressed="${c === s.cat}">${esc(c || 'All')}</button>`).join('')}</div>` : '';
     el().innerHTML = `<div class="olobby"><div class="ticket"><p class="qlabel">Invite code</p><p class="pcode">${esc(s.code)}</p>
       <button class="big alt" id="ocopy">Copy invite link</button></div>
       <div><h3 class="group">${esc(s.name)} · players, up to 8</h3><div id="oplayers">${playerList(s)}</div>
-      ${battle ? (isHost ? cats + `<div class="opt"><span>Winner</span>${[['Highest total', false], ['Lowest total (crazy)', true]].map(([t, v]) => `<button class="chip" data-crazy="${v}" aria-pressed="${v === s.crazy}">${t}</button>`).join('')}</div>` : `<p class="hint">${s.crazy ? 'Crazy mode: the lowest total wins. ' : ''}Waiting for the host to start…</p>`) + pickedHtml(s.picks, isHost)
+      ${battle ? (isHost ? cats + rule('Winner', 'crazy', ['Highest total', 'Lowest total (crazy)']) + rule('Sides', 'teams', ['Everyone for themselves', 'Two teams']) + rule('Speed', 'fast', ['Normal', 'Fast']) + rule('Bots', 'bots', ['0', '1', '2', '3']) : `<p class="hint">${s.crazy ? 'Crazy mode: the lowest total wins. ' : ''}${s.teams ? 'Two teams. ' : ''}${s.bots ? `${Number(s.bots)} bots. ` : ''}Waiting for the host to start…</p>`) + pickedHtml(s.picks, isHost)
         : isHost ? cats + pcats + pick('rounds', unit[0].toUpperCase() + unit.slice(1), price ? [5, 10, 20, 30, 50] : s.kind === 'hl' || s.kind === 'height' ? [5, 10, 20] : s.kind === 'rare' ? [3, 5, 8, 10] : [10, 15, 20, 30], of, n => String(n))
         + pick('timer', 'Timer', s.kind === 'rare' ? [30, 60, 90] : [0, 15, 30, 60], Number(s.timer), n => n ? n + ' s' : 'Off')
         : `<p class="hint">${of} ${unit}${s.timer ? `, ${Number(s.timer)} seconds each` : ''}. Waiting for the host to start…</p>`}
       ${battle ? '' : '<p class="hint">Switching to another tab or app during a question shows up as “left the page”.</p>'}
       <div class="row">${hostBtn('ostart', battle ? 'Start battle' : 'Start game')}${leave}</div></div></div>${battle && isHost ? shopHtml(s.picks.length >= 20) : ''}`;
-    el().querySelectorAll<HTMLElement>('[data-add],[data-drop],[data-crazy]').forEach(b => b.onclick = () => {
-      const {add, drop, crazy} = b.dataset;
+    el().querySelectorAll<HTMLElement>('[data-add],[data-drop],[data-rule]').forEach(b => b.onclick = () => {
+      const {add, drop, rule, v} = b.dataset;
       if (add) st.picks = [...st.picks, Number(add)];
       else if (drop) { if (st.picks.length > 1) st.picks = st.picks.filter((_, n) => n !== Number(drop)); }
-      else st.crazy = crazy === 'true';
+      else if (rule === 'bots') st.bots = Number(v);
+      else st[rule as 'crazy' | 'teams' | 'fast'] = v === '1';
       sync();
       const line = el().querySelector('.cline'); if (add && line) line.scrollLeft = line.scrollWidth;
     });
@@ -414,11 +420,12 @@ function render(s: State) {
     };
   } else if (s.kind === 'case') {
     const spin = s.phase === 'reveal', end = spin && s.round + 1 === of, wait = isHost ? '' : '<p class="hint">Waiting for the host…</p>';
+    el().style.setProperty('--spin', s.fast ? '1.5s' : '3.5s');
     preload(s.cases[spin ? s.round + 1 : s.round]);
-    el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${caseAt(s.cases[s.round]) ? arenaHtml(s.cases, s.round, spin, s.players, !!s.crazy, me) : '<p class="perror">This lobby runs a different version of the game. Reload the page.</p>'}<div id="oplayers" hidden></div>
+    el().innerHTML = `<p class="obar" id="obar">${bar(s)}</p>${caseAt(s.cases[s.round]) ? arenaHtml(s.cases, s.round, spin, s.players, s, me) : '<p class="perror">This lobby runs a different version of the game. Reload the page.</p>'}<div id="oplayers" hidden></div>
       <div${end ? ' class="clate"' : ''}>${end ? wait : ''}<div class="row">${end ? hostBtn('onext', 'Rematch') + (isHost ? '<button class="big alt" id="oback">Change cases or game</button>' : '') : ''}${leave}</div></div>`;
     el().querySelector('.cline .now')?.scrollIntoView({block: 'nearest', inline: 'center'});
-    if (spin) setTimeout(() => { if (last?.phase === 'reveal' && last.round === s.round && last.code === s.code) end || s.players.some(p => p.key === me && caseAt(p.drop?.[0] ?? -1)?.[2][p.drop![1]]?.[2]! > 2) ? SFX.win() : SFX.sel(); }, 3600); // when the reels stop
+    if (spin) setTimeout(() => { if (last?.phase === 'reveal' && last.round === s.round && last.code === s.code) end || s.players.some(p => p.key === me && caseAt(p.drop?.[0] ?? -1)?.[2][p.drop![1]]?.[2]! > 2) ? SFX.win() : SFX.sel(); }, s.fast ? 1600 : 3600); // when the reels stop
     else SFX.life();
   } else if (s.phase === 'ask') {
     const body = price ? head(s.round + 1, of, s.round, s.product![0], s.product![1],

@@ -265,23 +265,25 @@ select.pin { cursor: pointer; min-width: 14em; }
 .cwin::after { right: 0; border-right-color: #ffb020; }
 .cidle { display: grid; place-items: center; }
 .cidle img { width: 70%; max-width: 170px; }
-.cstrip { position: absolute; inset: 50% 0 auto; transform: translateY(calc((var(--stop) + .5) * -120px)); animation: creel 3.5s cubic-bezier(.1, .7, .1, 1); }
+.cstrip { position: absolute; inset: 50% 0 auto; transform: translateY(calc((var(--stop) + .5) * -120px)); animation: creel var(--spin) cubic-bezier(.1, .7, .1, 1); }
 .cstrip span { display: grid; place-items: center; height: 120px; border-bottom: 3px solid var(--rare); background: radial-gradient(closest-side, color-mix(in srgb, var(--rare) 40%, transparent), transparent); }
 .cstrip img { width: 150px; max-width: 85%; height: 108px; object-fit: contain; }
 @keyframes creel { from { transform: translateY(-180px); } }
-.cflash { position: absolute; inset: 0; box-shadow: inset 0 0 50px var(--rare); animation: rise .5s 3.5s backwards; }
+.cflash { position: absolute; inset: 0; box-shadow: inset 0 0 50px var(--rare); animation: rise .5s var(--spin) backwards; }
 .cdrop { display: grid; min-height: 5.6em; align-content: start; margin: 0; padding-left: 10px; font-size: .92rem; line-height: 1.35; }
 .cdrop[style] { border-left: 3px solid var(--rare); }
 .cdrop b { font-size: 1.1rem; }
 .cpast { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
 .cpast li { padding: 4px; border-bottom: 3px solid var(--rare); border-radius: 6px; background: #1a2231; text-align: center; font-size: .75rem; }
 .cpast img { display: block; width: 100%; height: 40px; object-fit: contain; }
-.cwon { border-color: #ffb020; box-shadow: 0 0 24px #ffb02055; animation: cwon .4s 3.5s backwards; }
+.cwon { border-color: #ffb020; box-shadow: 0 0 24px #ffb02055; animation: cwon .4s var(--spin) backwards; }
 @keyframes cwon { from { border-color: #2c3850; box-shadow: none; } }
-.clost { opacity: .55; animation: clost .4s 3.5s backwards; }
+.clost { opacity: .55; animation: clost .4s var(--spin) backwards; }
 @keyframes clost { from { opacity: 1; } }
 .cbanner { margin: 0 0 14px; font-size: 1.5rem; font-weight: 800; text-align: center; }
 .cbanner small { display: block; font-size: .85rem; font-weight: 400; }
-.clate { animation: rise .3s 3.5s backwards; }
-.cold { opacity: 0; animation: cold 3.5s; }
+.clate { animation: rise .3s var(--spin) backwards; }
+.cold { opacity: 0; animation: cold var(--spin); }
 @keyframes cold { 0%, 99% { opacity: 1; } }
+.cteam0 { border-top: 3px solid #4aa8ff; }
+.cteam1 { border-top: 3px solid #ff7a59; }

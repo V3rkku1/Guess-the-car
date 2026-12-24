@@ -8,12 +8,13 @@ export interface Prompt { text: string; answers: Answer[] }
 
 export const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
-function make(text: string, list: {name: string; rare: boolean; extra?: string[]}[], words = false): Prompt {
+function make(text: string, all: {name: string; rare: boolean; extra?: string[]}[], words = false): Prompt {
+  const list = all.filter((a, i) => all.findIndex(b => norm(b.name) === norm(a.name)) === i); // "Prius+" types the same as "Prius"
   // Brands and people: the last word alone counts when no other answer shares it ("Senna", "Benz").
   const last = (n: string) => words && /[\s-]/.test(n) ? norm(n.split(/[\s-]/).at(-1)!) : '';
   const lasts = list.map(a => last(a.name));
   return {text, answers: list.map((a, i) => ({name: a.name, rare: a.rare,
-    keys: [norm(a.name), ...(a.extra ?? []).map(norm), ...(lasts[i] && lasts.filter(l => l === lasts[i]).length === 1 ? [lasts[i]] : [])].filter(Boolean)}))};
+    keys: [norm(a.name), ...(a.extra ?? []).map(norm), ...(lasts[i] && lasts.filter(l => l === lasts[i]).length === 1 && !list.some(b => norm(b.name) === lasts[i]) ? [lasts[i]] : [])].filter(Boolean)}))};
 }
 
 const a = (w: string) => (/^[AEIOU]/.test(w) ? 'an ' : 'a ') + w, the = (c: string) => /^(USA|United)/.test(c) ? 'the ' + c : c;
