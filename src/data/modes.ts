@@ -1,4 +1,5 @@
 import { CATS } from './cars';
+import { FLAGS } from './flags';
 import { FOOTBALL } from './football';
 import { GAMING } from './gaming';
 import { MILITARY } from './military';
@@ -8,6 +9,6 @@ import { TV } from './tv';
 // Quiz modes: [name, categories]; Cars (null) gets every category no other mode claims.
 export const MODES = [['Cars', null], ['Football', FOOTBALL],
   ['Military', MILITARY], ['TV shows', TV],
-  ['Odd one out', ODD], ['Gaming', GAMING]] as const;
+  ['Odd one out', ODD], ['Gaming', GAMING], ['Guess the country', FLAGS]] as const;
 export const carKeys = () => Object.keys(CATS).filter(k => !MODES.some(m => m[1] && k in m[1]));
 export const catsOf = (m: number) => MODES[m][1] ? Object.keys(MODES[m][1]!) : ['All', ...carKeys()];

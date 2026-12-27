@@ -1,8 +1,10 @@
 // Categories. Car categories: "Brand:model,model,..." ("Brand/Country:" overrides the category country).
 // pick: reuse brands from other categories. series: a championship from series.ts.
 // Trivia: "question|correct|wrong|wrong|wrong", t2 = medium, t3 = hard.
+import { FLAGS } from './flags';
 import { FOOTBALL } from './football';
 import { GAMING } from './gaming';
+import { MAKES } from './makes';
 import { MILITARY } from './military';
 import { ODD } from './odd';
 import { TV } from './tv';
@@ -17,6 +19,8 @@ export interface Category {
   odd?: string; // odd-one-out questions from these generators, '' = all
   gaming?: string; // generated gaming questions: games, characters, skins or mix
   shows?: string; // TV show frame questions for these genres ("A|B"), '' = every show
+  flags?: string; // country flag questions for this continent, '' = the whole world
+  make?: string[]; // one car maker, named by the category key: "Model=photo" lines, [easy, medium, hard]
   insignia?: string[][]; // rank picture questions: one group per difficulty, "Rank" (image "Rank M05.svg") or "Rank=File.svg"
   t1?: string[]; // easy trivia, only for trivia-only categories (no brands/pick/series)
   t2: string[];
@@ -600,6 +604,8 @@ export const CATS: Record<string, Category> = {
     'Proton is the national car brand of which country?|Malaysia|Indonesia|Thailand|Philippines',
     'Which Croatian company makes the Nevera hypercar?|Rimac|Togg|Spyker|Tatra']},
   ...FOOTBALL,
+  ...MAKES,
+  ...FLAGS,
   ...MILITARY,
   ...TV,
   ...ODD,
