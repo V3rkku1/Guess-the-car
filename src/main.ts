@@ -273,7 +273,8 @@ function show(id: 'home' | 'menu' | 'play' | 'price') {
   const keys = carKeys();
   const groups: [string, string[]][] = extra ? [[L(name, 'Armeija'), Object.keys(extra)]] : [
     ['Mixed', ['All', ...keys.filter(k => CATS[k].pick)]],
-    ['Trivia', keys.filter(k => !CATS[k].brands && !CATS[k].pick && !CATS[k].series)],
+    ['Trivia', keys.filter(k => !CATS[k].brands && !CATS[k].pick && !CATS[k].series && !CATS[k].make)],
+    ['By brand', keys.filter(k => CATS[k].make)],
     ['By country', keys.filter(k => CATS[k].brands)],
     ['Motorsport', keys.filter(k => CATS[k].series)],
   ];

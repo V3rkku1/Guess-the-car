@@ -1,8 +1,10 @@
 import { CATS } from './data/cars';
 import { gunSkins, loadCases } from './cases';
+import { TWINS, regionsOf } from './data/flags';
 import { CHARACTERS, VIDEO_GAMES } from './data/gaming';
 import { IMPORTED } from './data/imported';
 import { SERIES } from './data/series';
+import { unpack } from './photoRules';
 import { photo } from './photos';
 import SHOWS from './data/shows.json';
 import { rnd, shuffle } from './util';
@@ -69,7 +71,7 @@ const insigniaOf = (cat: string, d: Difficulty): Question[] => {
   return g.map(([r, file = `${r} M05.svg`]) => ({q: 'Mikä sotilasarvo tämä on?', a: r, opts: [r, ...shuffle(ranks.filter(x => x !== r)).slice(0, 3)],
     pic: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replace(/ /g, '_'))}?width=300`}));
 };
-const triviaOnly = (cat: string) => cat !== 'All' && !CATS[cat].brands && !CATS[cat].pick && !CATS[cat].series && CATS[cat].shows === undefined && CATS[cat].odd === undefined && !CATS[cat].gaming;
+const triviaOnly = (cat: string) => cat !== 'All' && !CATS[cat].brands && !CATS[cat].pick && !CATS[cat].series && CATS[cat].shows === undefined && CATS[cat].odd === undefined && !CATS[cat].gaming && CATS[cat].flags === undefined && !CATS[cat].make;
 
 // TV shows, most popular first: [name, premiere year, "Genre/Genre", ...frame paths on TVmaze's image host].
 type Show = [string, number, string, ...string[]];
@@ -90,6 +92,8 @@ export const title = (cat: string) => cat === 'All' ? 'All cars' : CATS[cat].tit
 export const subtitle = (cat: string) => {
   if (CATS[cat]?.shows !== undefined) return `${showsOf(cat).length} shows`;
   if (CATS[cat]?.odd !== undefined) return 'Generated, never the same twice';
+  if (CATS[cat]?.flags !== undefined) return `${regionsOf(CATS[cat].flags!).flat(2).length} flags`;
+  if (CATS[cat]?.make) return `${makeOf(cat).flat().length} models and generations`;
   const gaming = CATS[cat]?.gaming;
   if (gaming) return {games: `${VIDEO_GAMES.flat().length} games`, characters: `${CHARACTERS.flat().length} characters`, skins: 'Name the skin from its picture'}[gaming] ?? 'Everything mixed';
   const key = CATS[cat]?.series;
@@ -129,6 +133,8 @@ function champPool(cat: string, d: Difficulty): Question[] {
 export function questionPool(cat: string, d: Difficulty): Question[] {
   if (CATS[cat]?.shows !== undefined) return showPool(cat, d);
   if (CATS[cat]?.odd !== undefined) return oddPool(CATS[cat].odd!, d);
+  if (CATS[cat]?.flags !== undefined) return flagPool(CATS[cat].flags!, d);
+  if (CATS[cat]?.make) return makePool(cat, d);
   if (CATS[cat]?.gaming) return gamingPool(CATS[cat].gaming!, d);
   if (CATS[cat]?.series) return champPool(cat, d);
   if (triviaOnly(cat)) return [...triviaOf([cat], d), ...insigniaOf(cat, d)];
@@ -182,6 +188,30 @@ export async function drawQuestion(cat: string, d: Difficulty, used: Set<string>
   q = {...q, opts: shuffle(q.opts)};
   console.assert(new Set(q.opts).size === 4 && q.opts.includes(q.a), 'bad question', q);
   return {q, src};
+}
+
+// Flags: easy = wrong options from anywhere in the category, then only from the same continent.
+const countryName = new Intl.DisplayNames(['en'], {type: 'region'});
+function flagPool(key: string, d: Difficulty): Question[] {
+  const regions = regionsOf(key), all = regions.flat(2), name = (c: string) => countryName.of(c)!;
+  return regions.flatMap(r => r[d - 1].map(c => ({q: 'Which country does this flag belong to?', a: name(c), pic: `https://flagcdn.com/w640/${c.toLowerCase()}.png`,
+    opts: [c, ...pick((d === 1 ? all : r.flat()).filter(x => x !== c && !TWINS.some(t => t.includes(c) && t.includes(x))), 3)].map(name)})));
+}
+
+// One car maker: easy = famous models, medium = classics and rarities, hard = generations by chassis code.
+const makeOf = (brand: string) => CATS[brand].make!.map(l => l.split('\n').map(x => x.split('=')));
+function makePool(brand: string, d: Difficulty): Question[] {
+  const lists = makeOf(brand), names = lists.flat().map(([m]) => m), list = lists[d - 1], model = (m: string) => m.split(' (')[0];
+  const others = BRANDS.filter(b => b.brand !== brand).map(b => b.models.filter(m => !names.includes(m))).filter(ms => ms.length); // no Fiat 600 against a BMW 600
+  return [
+    ...list.map(([m, file]) => {
+      const wrong = shuffle(list.map(([x]) => x).filter(x => x !== m));
+      if (d === 3) wrong.sort((a, b) => +(model(b) === model(m)) - +(model(a) === model(m))); // other generations of this model first
+      return {q: `Which ${brand} is this?`, a: m, opts: [m, ...wrong.slice(0, 3)], pic: unpack(file)};
+    }),
+    ...pick(lists.slice(0, Math.min(d, 2)).flat(), 8).map(([m]) => // no photo needed: also the fallback when Wikimedia is unreachable
+      ({q: `Which of these is a ${brand} model?`, a: m, opts: [m, ...pick(others, 3).map(ms => ms[rnd(ms.length)])]})),
+  ];
 }
 
 // Gaming: release years are a step harder than studios. Skins: easy = pink and red, medium = purple, hard = blue ones.
