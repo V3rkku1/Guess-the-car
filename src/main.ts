@@ -23,10 +23,12 @@ interface Game {
 
 let S: Game;
 let tick: number | undefined;
+let visit = 0; // bumped on every screen change, so a pending reveal or photo never acts on a game the player left
+const later = (fn: () => void, ms: number) => { const v = visit; setTimeout(() => { if (v === visit) fn(); }, ms); };
 const dlg = $<HTMLDialogElement>('dlg');
 const cur = () => S.cur!;
 
-for (const k of ['sound', 'confirm', 'timer'] as (keyof Options)[]) {
+for (const k of ['sound', 'confirm', 'fast', 'timer'] as (keyof Options)[]) {
   const el = $<HTMLInputElement>('opt' + k[0].toUpperCase() + k.slice(1));
   el.checked = OPT[k];
   el.onchange = () => { OPT[k] = el.checked; save('carOpts', OPT); };
@@ -35,7 +37,11 @@ for (const k of ['sound', 'confirm', 'timer'] as (keyof Options)[]) {
 let mode = Number(load('carMode', 0)) % MODES.length; // older saves hold a boolean: true = football
 // Military mode is in Finnish: L(english, finnish) picks the UI text. Skipped: an i18n library, tooltips.
 const L = (en: string, fi: string) => mode === 2 ? fi : en;
-$('mode').onclick = () => show('home');
+$('mode').onclick = () => {
+  if (!$('play').classList.contains('on')) return show('home');
+  dialog(L('Leave the game?', 'Poistutaanko pelistä?'), `<p>${L('This game ends without a result.', 'Peli päättyy ilman tulosta.')}</p>`, [['no', L('Keep playing', 'Jatka peliä')], ['yes', L('Go home', 'Koti')]]);
+  dlg.onclose = () => { if (dlg.returnValue === 'yes') show('home'); };
+};
 const themeLabel = () => {
   const dark = document.documentElement.dataset.theme === 'dark';
   $('theme').textContent = dark ? 'Light' : 'Dark';
@@ -73,7 +79,7 @@ function start(cat: string) {
   $('sub').textContent = `${L(MODES[mode][0], 'Armeija')}: ${title(cat)}`;
   show('play');
   lock(true);
-  next().then(() => lock(false));
+  next();
 }
 
 // true = shimmer placeholder, string = show photo, falsy = hide.
@@ -88,7 +94,8 @@ $('pic').onerror = () => setPhoto(false);
 async function next() {
   const d = (S.level < 5 ? 1 : S.level < 10 ? 2 : 3) as Difficulty;
   $('q').textContent = L('Loading…', 'Ladataan…'); $('answers').innerHTML = ''; setPhoto(true);
-  const {q, src} = await drawQuestion(S.cat, d, S.used);
+  const v = visit, {q, src} = await drawQuestion(S.cat, d, S.used);
+  if (v !== visit) return;
   S.cur = q; S.busy = false; S.sel = null;
   if (src) setPhoto(src);
   else if (q.img) photo(q.img).then(s => { if (S.cur === q) setPhoto(s); });
@@ -107,6 +114,7 @@ async function next() {
   $('prog').style.width = S.level / 15 * 100 + '%';
   renderLadder();
   startTimer();
+  lock(false);
 }
 
 function renderLadder() {
@@ -127,7 +135,7 @@ function startTimer() {
     if (S.time > 0) { if (S.time <= 5) SFX.tick(); return; }
     clearInterval(tick);
     S.busy = true; lock(true); reveal(); SFX.bad();
-    setTimeout(() => end(false, safeAmount(), `${L("Time's up. The answer was", 'Aika loppui. Oikea vastaus oli')} <b>${cur().a}</b>.` + learn()), 1500);
+    later(() => end(false, safeAmount(), `${L("Time's up. The answer was", 'Aika loppui. Oikea vastaus oli')} <b>${cur().a}</b>.` + learn()), 1500);
   }, 1000);
 }
 
@@ -146,7 +154,7 @@ const learn = () => {
 
 function pick(btn: HTMLButtonElement) {
   if (S.busy || btn.disabled) return;
-  if (OPT.confirm && S.sel !== btn) {
+  if (OPT.confirm && !OPT.fast && S.sel !== btn) {
     buttons().forEach(b => b.classList.remove('sel'));
     btn.classList.add('sel'); S.sel = btn; SFX.sel();
     $('status').textContent = L('Final answer? Click it again or press Enter to lock it in.', 'Lopullinen vastaus? Klikkaa uudelleen tai lukitse Enterillä.');
@@ -162,19 +170,19 @@ function answer(btn: HTMLButtonElement) {
   lock(true);
   btn.classList.add('sel'); SFX.sel();
   $('status').textContent = L('Locked in…', 'Lukittu…');
-  setTimeout(() => {
+  later(() => {
     const right = text(btn) === cur().a;
     reveal();
     $('status').textContent = cur().why ?? '';
     if (!right) btn.classList.add('bad');
     if (right) SFX.ok(); else SFX.bad();
-    setTimeout(() => {
+    later(() => {
       if (!right) return end(false, safeAmount(), `${L('The correct answer was', 'Oikea vastaus oli')} <b>${cur().a}</b>.` + learn());
       if (S.level === 14) return end(true, PRIZES[14], L('You answered all 15 questions!', 'Vastasit kaikkiin 15 kysymykseen oikein!'));
       S.level++;
-      next().then(() => lock(false));
-    }, 1800);
-  }, 1500);
+      next();
+    }, OPT.fast ? 700 : 1800);
+  }, OPT.fast ? 0 : 1500);
 }
 
 // buttons: [returnValue, text]; first is the primary action.
@@ -255,11 +263,11 @@ document.onkeydown = e => {
 };
 
 function show(id: 'home' | 'menu' | 'play' | 'price') {
-  clearInterval(tick);
+  clearInterval(tick); visit++;
   if (id !== 'price') leaveOnline();
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
-  $('mode').hidden = id === 'home' || id === 'play';
-  $('mode').textContent = id === 'menu' ? L('Home', 'Koti') : 'Home';
+  $('mode').hidden = id === 'home';
+  $('mode').textContent = id === 'menu' || id === 'play' ? L('Home', 'Koti') : 'Home';
   document.documentElement.lang = id === 'menu' ? L('en', 'fi') : 'en';
   if (id === 'home' || id === 'price') $('sub').textContent = id === 'price' ? 'Guess the price' : 'Quiz and party games';
   if (id !== 'menu') return;
