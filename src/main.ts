@@ -18,6 +18,7 @@ interface Game {
   cur: Question | null;
   sel: HTMLButtonElement | null;
   busy: boolean;
+  ahead?: ReturnType<typeof drawQuestion>; // the next question, its photo loading while this one is played
   time: number;
 }
 
@@ -49,8 +50,11 @@ const themeLabel = () => {
 };
 $('theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; save('theme', t); themeLabel(); };
 themeLabel();
+// Every game has its own colour (--c on its home card); the open game takes it over.
+const paint = (m = '0') => document.documentElement.style.setProperty('--c', document.querySelector<HTMLElement>(`.game-card[data-mode="${CSS.escape(m)}"]`)?.style.getPropertyValue('--c') ?? '');
 $('games').onclick = e => {
   const m = (e.target as Element).closest<HTMLElement>('[data-mode]')?.dataset.mode;
+  if (m) paint(m);
   if (m === 'price') { show('price'); priceSetup(); }
   else if (m === 'rare') openRare();
   else if (m === 'hl') openHl();
@@ -91,10 +95,10 @@ function setPhoto(src: string | boolean | undefined) {
 $('pic').onload = () => $('photo').classList.remove('loading');
 $('pic').onerror = () => setPhoto(false);
 
+const draw = (level: number) => drawQuestion(S.cat, (level < 5 ? 1 : level < 10 ? 2 : 3) as Difficulty, S.used);
 async function next() {
-  const d = (S.level < 5 ? 1 : S.level < 10 ? 2 : 3) as Difficulty;
   $('q').textContent = L('Loading…', 'Ladataan…'); $('answers').innerHTML = ''; setPhoto(true);
-  const v = visit, {q, src} = await drawQuestion(S.cat, d, S.used);
+  const v = visit, {q, src} = await (S.ahead ?? draw(S.level));
   if (v !== visit) return;
   S.cur = q; S.busy = false; S.sel = null;
   if (src) setPhoto(src);
@@ -115,6 +119,8 @@ async function next() {
   renderLadder();
   startTimer();
   lock(false);
+  S.ahead = S.level < 14 ? draw(S.level + 1) : undefined;
+  S.ahead?.then(n => { if (n.q.img) photo(n.q.img); });
 }
 
 function renderLadder() {
@@ -266,6 +272,7 @@ function show(id: 'home' | 'menu' | 'play' | 'price') {
   clearInterval(tick); visit++;
   if (id !== 'price') leaveOnline();
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  scrollTo(0, 0);
   $('mode').hidden = id === 'home';
   $('mode').textContent = id === 'menu' || id === 'play' ? L('Home', 'Koti') : 'Home';
   document.documentElement.lang = id === 'menu' ? L('en', 'fi') : 'en';
@@ -297,7 +304,7 @@ function show(id: 'home' | 'menu' | 'play' | 'price') {
 $('cats').onclick = e => { const b = (e.target as Element).closest<HTMLElement>('.cat'); if (b) start(b.dataset.cat!); };
 show('home');
 const invite = new URLSearchParams(location.search), g = invite.get('g'); // invite link: ?join=CODE&g=price, hl, rare, height, case, skins, upgrade, auction or a quiz mode number
-if (invite.has('join')) { if (g === 'rare') openRare(); else if (g === 'hl') openHl(); else if (g === 'case') openCase(); else if (g && g in PARTY) openParty(g); else if (g === 'height') { show('price'); heightSetup(); } else if (g !== null && g !== 'price' && MODES[Number(g)]) openOnline(Number(g)); else { show('price'); priceSetup(); } }
+if (invite.has('join')) { paint(g ?? 'price'); if (g === 'rare') openRare(); else if (g === 'hl') openHl(); else if (g === 'case') openCase(); else if (g && g in PARTY) openParty(g); else if (g === 'height') { show('price'); heightSetup(); } else if (g !== null && g !== 'price' && MODES[Number(g)]) openOnline(Number(g)); else { show('price'); priceSetup(); } }
 
 // Test hook for the Playwright smoke tests (dev server only).
 if (import.meta.env.DEV) Object.assign(window, {game: {start, questionPool, get S() { return S; }}});
