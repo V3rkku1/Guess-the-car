@@ -1,8 +1,11 @@
 import { CATS } from './data/cars';
 import { gunSkins, loadCases } from './cases';
+import { CAPITALS } from './data/capitals';
 import { TWINS, regionsOf } from './data/flags';
 import { CHARACTERS, VIDEO_GAMES } from './data/gaming';
 import { IMPORTED } from './data/imported';
+import { MILITARY } from './data/military';
+import { PICTURES } from './data/pictures';
 import { SERIES } from './data/series';
 import { unpack } from './photoRules';
 import { photo } from './photos';
@@ -63,6 +66,7 @@ function pickBrand(p: string): Brand {
 export const brandsOf = (cat: string): Brand[] =>
   cat === 'All' ? BRANDS : CATS[cat].pick ? CATS[cat].pick!.map(pickBrand) : BRANDS.filter(b => b.cat === cat);
 
+const a = (brand: string) => (/^[AEIO]/.test(brand) ? 'an ' : 'a ') + brand;
 const trivia = (s: string): Question => { const [q, ...opts] = s.split('|'); return {q, a: opts[0], opts}; };
 const triviaOf = (cats: string[], d: Difficulty) => cats.flatMap(c => (CATS[c][`t${d}`] ?? []).map(trivia));
 // Rank insignia pictures (M/05 chest patches, collar tabs) from Wikipedia; distractors from the same group.
@@ -71,7 +75,7 @@ const insigniaOf = (cat: string, d: Difficulty): Question[] => {
   return g.map(([r, file = `${r} M05.svg`]) => ({q: 'Mikä sotilasarvo tämä on?', a: r, opts: [r, ...shuffle(ranks.filter(x => x !== r)).slice(0, 3)],
     pic: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(file.replace(/ /g, '_'))}?width=300`}));
 };
-const triviaOnly = (cat: string) => cat !== 'All' && !CATS[cat].brands && !CATS[cat].pick && !CATS[cat].series && CATS[cat].shows === undefined && CATS[cat].odd === undefined && !CATS[cat].gaming && CATS[cat].flags === undefined && !CATS[cat].make;
+const triviaOnly = (cat: string) => cat !== 'All' && !CATS[cat].brands && !CATS[cat].pick && !CATS[cat].series && CATS[cat].shows === undefined && CATS[cat].odd === undefined && !CATS[cat].gaming && CATS[cat].flags === undefined && CATS[cat].capitals === undefined && !CATS[cat].pics && !CATS[cat].make;
 
 // TV shows, most popular first: [name, premiere year, "Genre/Genre", ...frame paths on TVmaze's image host].
 type Show = [string, number, string, ...string[]];
@@ -93,6 +97,8 @@ export const subtitle = (cat: string) => {
   if (CATS[cat]?.shows !== undefined) return `${showsOf(cat).length} shows`;
   if (CATS[cat]?.odd !== undefined) return 'Generated, never the same twice';
   if (CATS[cat]?.flags !== undefined) return `${regionsOf(CATS[cat].flags!).flat(2).length} flags`;
+  if (CATS[cat]?.capitals !== undefined) return `${capitalRegions(cat).flat(2).length} capitals`;
+  if (CATS[cat]?.pics) return `${picturesOf(cat).flat().length} ${cat in MILITARY ? 'kuvaa' : 'pictures'}`;
   if (CATS[cat]?.make) return `${makeOf(cat).flat().length} models and generations`;
   const gaming = CATS[cat]?.gaming;
   if (gaming) return {games: `${VIDEO_GAMES.flat().length} games`, characters: `${CHARACTERS.flat().length} characters`, skins: 'Name the skin from its picture'}[gaming] ?? 'Everything mixed';
@@ -134,6 +140,8 @@ export function questionPool(cat: string, d: Difficulty): Question[] {
   if (CATS[cat]?.shows !== undefined) return showPool(cat, d);
   if (CATS[cat]?.odd !== undefined) return oddPool(CATS[cat].odd!, d);
   if (CATS[cat]?.flags !== undefined) return flagPool(CATS[cat].flags!, d);
+  if (CATS[cat]?.capitals !== undefined) return capitalPool(cat, d);
+  if (CATS[cat]?.pics) return picturePool(cat, d);
   if (CATS[cat]?.make) return makePool(cat, d);
   if (CATS[cat]?.gaming) return gamingPool(CATS[cat].gaming!, d);
   if (CATS[cat]?.series) return champPool(cat, d);
@@ -162,11 +170,11 @@ export function questionPool(cat: string, d: Difficulty): Question[] {
   if (d === 3) return t;
   return [...t, ...brands.flatMap(b => {
     const [m, ...rest] = shuffle(b.models);
-    const qs: Question[] = [{q: `Which of these is a ${b.brand} model?`, a: m, opts: [m, ...others(b).map(anyModel)]}];
+    const qs: Question[] = [{q: `Which of these is ${a(b.brand)} model?`, a: m, opts: [m, ...others(b).map(anyModel)]}];
     // Harder picture round: tell apart models of the same brand.
     if (rest.length >= 3) qs.push({q: `Which ${b.brand} is this?`, a: m, opts: [m, ...rest.slice(0, 3)], pic: `${b.brand} ${m}`});
     // Odd one out: three real models and one from another brand.
-    if (rest.length >= 3) { const odd = anyModel(others(b)[0]); qs.push({q: `Which of these is NOT a ${b.brand} model?`, a: odd, opts: [odd, m, ...rest.slice(0, 2)]}); }
+    if (rest.length >= 3) { const odd = anyModel(others(b)[0]); qs.push({q: `Which of these is NOT ${a(b.brand)} model?`, a: odd, opts: [odd, m, ...rest.slice(0, 2)]}); }
     return qs;
   })];
 }
@@ -198,6 +206,28 @@ function flagPool(key: string, d: Difficulty): Question[] {
     opts: [c, ...pick((d === 1 ? all : r.flat()).filter(x => x !== c && !TWINS.some(t => t.includes(c) && t.includes(x))), 3)].map(name)})));
 }
 
+// Capitals: easy = wrong options from anywhere in the category, then only from the same continent.
+const capitalRegions = (cat: string) => regionsOf(CATS[cat].capitals!).map(r => r.map(l => l.filter(c => CAPITALS.has(c))));
+function capitalPool(cat: string, d: Difficulty): Question[] {
+  const regions = capitalRegions(cat), all = regions.flat(2);
+  return regions.flatMap(r => r[d - 1].map(c => ({q: `What is the capital of ${the(countryName.of(c)!)}?`, a: CAPITALS.get(c)!, img: `https://flagcdn.com/w640/${c.toLowerCase()}.png`,
+    opts: [c, ...pick((d === 1 ? all : r.flat()).filter(x => x !== c), 3)].map(x => CAPITALS.get(x)!)})));
+}
+
+// Name the thing in the picture. Wrong options: same kind of vehicle or logo; landmarks of the same difficulty, or other countries.
+const picturesOf = (cat: string) => [0, 1, 2].map(i => CATS[cat].pics!.flatMap(k => PICTURES[k][i].split('\n').map(l => l.split(/[|=]/))));
+function picturePool(cat: string, d: Difficulty): Question[] {
+  const tiers = picturesOf(cat), all = tiers.flat(), sights = cat.endsWith('Sights'), logos = cat.endsWith('Logos');
+  const countries = [...new Set(all.map(x => x[1]).filter(Boolean))];
+  return tiers[d - 1].flatMap(([name, group, file]) => {
+    const near = shuffle(sights ? tiers[d - 1] : all.filter(x => x[1] === group)), wrong = [...near, ...shuffle(all)].map(x => x[0]).filter((x, i, l) => x !== name && l.indexOf(x) === i);
+    const pic = logos ? `https://cdn.jsdelivr.net/npm/simple-icons@15.22.0/icons/${file}.svg` : unpack(file);
+    const qs: Question[] = [{q: sights ? 'What is this landmark?' : logos ? 'Whose logo is this?' : 'Mikä tämä on?', a: name, opts: [name, ...wrong.slice(0, 3)], pic}];
+    if (sights && group) qs.push({q: 'Which country is this landmark in?', a: group, opts: [group, ...pick(countries.filter(x => x !== group), 3)], pic, why: `${name}, ${group}.`});
+    return qs;
+  });
+}
+
 // One car maker: easy = famous models, medium = classics and rarities, hard = generations by chassis code.
 const makeOf = (brand: string) => CATS[brand].make!.map(l => l.split('\n').map(x => x.split('=')));
 function makePool(brand: string, d: Difficulty): Question[] {
@@ -210,7 +240,7 @@ function makePool(brand: string, d: Difficulty): Question[] {
       return {q: `Which ${brand} is this?`, a: m, opts: [m, ...wrong.slice(0, 3)], pic: unpack(file)};
     }),
     ...pick(lists.slice(0, Math.min(d, 2)).flat(), 8).map(([m]) => // no photo needed: also the fallback when Wikimedia is unreachable
-      ({q: `Which of these is a ${brand} model?`, a: m, opts: [m, ...pick(others, 3).map(ms => ms[rnd(ms.length)])]})),
+      ({q: `Which of these is ${a(brand)} model?`, a: m, opts: [m, ...pick(others, 3).map(ms => ms[rnd(ms.length)])]})),
   ];
 }
 
@@ -242,7 +272,7 @@ function gamingPool(kind: string, d: Difficulty): Question[] {
 // Odd one out: three share something, the fourth does not. Easy = well-known things, hard = obscure ones.
 const pick = <T>(a: readonly T[], n: number) => shuffle(a).slice(0, n);
 const decade = (y: number) => Math.floor(y / 10) * 10;
-const the = (c: string) => /^(USA|United|Netherlands|Czech)/.test(c) ? 'the ' + c : c;
+const the = (c: string) => /^(USA|United|Netherlands|Czech|Philippines|Maldives|Bahamas|Gambia|Comoros|Solomon|Marshall|Cook|Central|Dominican)/.test(c) ? 'the ' + c : c;
 function oddPool(only: string, d: Difficulty): Question[] {
   const qs: Question[] = [], add = (three: string[], one: string | undefined, why: string) => {
     if (one && three.length === 3 && new Set([one, ...three]).size === 4) qs.push({q: 'Which is the odd one out?', a: one, opts: [one, ...three], why});

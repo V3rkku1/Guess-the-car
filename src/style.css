@@ -345,3 +345,5 @@ body:not(:has(#home.on)) .tag { width: auto; order: 0; font-size: 1.15rem; font-
 .dlocked { margin: 8px 0 0; font-size: 1.6rem; font-weight: 800; }
 @media (max-width: 480px) { .sea { height: 340px; } .sub { width: 44px; margin-left: -22px; font-size: .68rem; } .sub svg { width: 38px; } }
 @media (prefers-reduced-motion: reduce) { .sub, .sfish { animation: none; } .sfish { left: 80%; } }
+/* Logos are black drawings: always on white. Last, so it beats the photo rules above. */
+.photo img[src*="simple-icons"] { padding: 24px; background: #fff; }
