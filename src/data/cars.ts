@@ -7,6 +7,7 @@ import { GAMING } from './gaming';
 import { MAKES } from './makes';
 import { MILITARY } from './military';
 import { ODD } from './odd';
+import { QUIZZES } from './quizzes';
 import { TV } from './tv';
 
 export interface Category {
@@ -20,6 +21,8 @@ export interface Category {
   gaming?: string; // generated gaming questions: games, characters, skins or mix
   shows?: string; // TV show frame questions for these genres ("A|B"), '' = every show
   flags?: string; // country flag questions for this continent, '' = the whole world
+  capitals?: string; // capital city questions for this continent, '' = the whole world
+  pics?: string[]; // name the thing in the picture: keys of PICTURES
   make?: string[]; // one car maker, named by the category key: "Model=photo" lines, [easy, medium, hard]
   insignia?: string[][]; // rank picture questions: one group per difficulty, "Rank" (image "Rank M05.svg") or "Rank=File.svg"
   t1?: string[]; // easy trivia, only for trivia-only categories (no brands/pick/series)
@@ -605,7 +608,7 @@ export const CATS: Record<string, Category> = {
     'Which Croatian company makes the Nevera hypercar?|Rimac|Togg|Spyker|Tatra']},
   ...FOOTBALL,
   ...MAKES,
-  ...FLAGS,
+  ...QUIZZES, ...FLAGS,
   ...MILITARY,
   ...TV,
   ...ODD,

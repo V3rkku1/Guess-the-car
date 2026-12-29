@@ -16,6 +16,8 @@ const INSIGNIA = [
 export const MILITARY: Record<string, Category> = {
   Insignia: {code:'KUVA', title:'Arvomerkit kuvina', insignia: INSIGNIA, t2:[], t3:[]}, // picture questions only
   M05: {code:'M/05', title:'M/05-rintalaatat', insignia: INSIGNIA.map(g => g.filter(x => !x.includes('='))), t2:[], t3:[]}, // chest patches only: entries without a collar tab file
+  FinnishForces: {code:'FI', title:'Puolustusvoimien kalusto', pics:['FinnishForces'], t2:[], t3:[]},
+  WorldArms: {code:'MAA', title:'Maailman sotakalusto', pics:['WorldArms'], t2:[], t3:[]},
   Ranks: {code:'ARVO', title:'Sotilasarvot',
   insignia: INSIGNIA,
   t1:[

@@ -22,6 +22,9 @@ npm run preview  # serve the built dist/ locally
 | `src/data/series.ts` | F1 / WRC / MotoGP champions by year |
 | `src/data/makes.ts` | All BMW and Mercedes-Benz models and generations |
 | `src/data/flags.ts` | Guess the country: flags by continent and difficulty |
+| `src/data/quizzes.ts` | Guess the logo, capital and landmark: categories |
+| `src/data/pictures.ts` | Logos, landmarks and military vehicles with their pictures |
+| `src/data/capitals.ts` | Capital cities by country code |
 | `src/questions.ts` | Builds the question pools |
 | `src/main.ts` | Game screen, lifelines, timer, keyboard |
 | `src/photos.ts` | Wikipedia photo lookup |

@@ -319,7 +319,7 @@ document.addEventListener('keydown', e => {
 const playerList = (s: State) => `<ul class="pboard">${s.players.map(p => `<li><span>${esc(p.name)}${p.key === 'host' ? ' <small>host</small>' : ''}${p.key === me ? ' <small>you</small>' : ''}${flag(p, true)}${s.phase === 'ask' && s.kind === 'auction' ? ` <small>${eur(Number(p.cash))}</small>` : s.phase === 'ask' && s.kind === 'upgrade' ? ` <small>${eur(Number(p.score))}</small>` : ''}</span><b>${s.phase !== 'ask' ? '' : s.kind === 'rare' ? `${Number(p.count)} found${p.done ? ', done' : ''}` : p.done ? 'Locked in' : 'Thinking…'}</b></li>`).join('')}</ul>`;
 const bar = (s: State) => `<span>Code <b>${esc(s.code)}</b></span><span>${s.players.length} playing</span>${s.left !== null ? `<span class="timer${Number(s.left) <= 5 ? ' low' : ''}">${Number(s.left)}</span>` : ''}`;
 // Photos come from the host: only Wikipedia's, TVmaze's and Steam's own image hosts are shown.
-const safeSrc = (u?: string) => u && /^https:\/\/(upload\.wikimedia\.org|en\.wikipedia\.org|static\.tvmaze\.com|community\.steamstatic\.com)\//.test(u) ? u : '';
+const safeSrc = (u?: string) => u && /^https:\/\/((?:upload|thumb)\.wikimedia\.org|flagcdn\.com|cdn\.jsdelivr\.net\/npm\/simple-icons@[\d.]+|en\.wikipedia\.org|static\.tvmaze\.com|community\.steamstatic\.com)\//.test(u) ? u : '';
 
 // Pick results for the quiz and Higher or lower: who picked what, then the scores.
 const pickResults = (s: State, opts: string[], a: number) => `<ol class="presults">${[...s.players].sort((x, y) => (y.pts ?? 0) - (x.pts ?? 0)).map(p => `<li class="${p.best ? 'win' : ''}"><span>${esc(p.name)}${flag(p, true)}</span>
