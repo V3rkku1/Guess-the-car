@@ -921,7 +921,6 @@ PV 60=2/23/Volvo_PV60_Sedan_1946.jpg
 PV650 Series=1/17/Volvo_PV654_Sedan_1933_2.jpg
 PV800 Series=4/43/Volvo_TR_802_%281938%29.JPG
 TR670 Series=5/53/Volvo_TR_704_Sedan_1937.jpg
-Philip=3/31/Volvo_Philip.jpg
 Venus Bilo=8/82/Venus_Bilo_i_Idrottsbladet.jpg
 VESC=3/38/At_World_of_Volvo_2026_154.jpg
 LCP2000=1/17/Volvo_LCP2000.jpg
