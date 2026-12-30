@@ -122,6 +122,10 @@ footer p { margin: 4px 0; }
 .ans:hover:not(:disabled) b { background: var(--acc); color: var(--on-acc); }
 .ans:disabled { cursor: default; }
 .ans.hide { visibility: hidden; }
+.answers[hidden], #typed[hidden] { display: none; }
+#word { flex: 1; min-width: 0; min-height: 56px; font-size: 1.15rem; }
+#word.ok { border-color: var(--green); animation: pop .35s; }
+#word.bad { border-color: var(--red); animation: shake .35s; }
 .ans.sel { border-color: var(--ink); }
 .ans.ok { border-color: var(--green); background: color-mix(in srgb, var(--green) 15%, var(--card)); }
 .ans.bad { border-color: var(--red); background: color-mix(in srgb, var(--red) 15%, var(--card)); }
@@ -150,6 +154,7 @@ dialog h2 { margin: 0 0 8px; font-size: 1.5rem; letter-spacing: -.02em; }
 .big.alt:hover { border-color: var(--muted); opacity: 1; }
 .bars { display: flex; gap: 14px; align-items: flex-end; height: 160px; margin: 12px 0; }
 .bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-weight: 600; }
+.bar b { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
 .bar i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--ink); }
 
 /* Guess the price */

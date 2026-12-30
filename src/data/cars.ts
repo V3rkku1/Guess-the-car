@@ -25,6 +25,7 @@ export interface Category {
   pics?: string[]; // name the thing in the picture: keys of PICTURES
   make?: string[]; // one car maker, named by the category key: "Model=photo" lines, [easy, medium, hard]
   insignia?: string[][]; // rank picture questions: one group per difficulty, "Rank" (image "Rank M05.svg") or "Rank=File.svg"
+  typed?: boolean; // insignia only: the player types the rank instead of picking it
   t1?: string[]; // easy trivia, only for trivia-only categories (no brands/pick/series)
   t2: string[];
   t3: string[];

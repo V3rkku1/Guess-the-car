@@ -5,6 +5,7 @@ import { drawQuestion, questionPool, subtitle, title, type Difficulty, type Ques
 import { photo, wikiUrl } from './photos';
 import { PARTY, caseSetup, heightSetup, hlSetup, leaveOnline, partySetup, quizSetup, rareSetup } from './online';
 import { priceSetup } from './price';
+import { match, norm } from './rare';
 import { SFX } from './sound';
 import { OPT, STATS, load, save, type Options } from './storage';
 import { $, PRIZES, SAFE, euro, rnd, shuffle } from './util';
@@ -28,6 +29,7 @@ let visit = 0; // bumped on every screen change, so a pending reveal or photo ne
 const later = (fn: () => void, ms: number) => { const v = visit; setTimeout(() => { if (v === visit) fn(); }, ms); };
 const dlg = $<HTMLDialogElement>('dlg');
 const cur = () => S.cur!;
+const typed = () => !!CATS[S.cat]?.typed; // the answer buttons stay in the page, hidden, so the lifelines work the same
 
 for (const k of ['sound', 'confirm', 'fast', 'timer'] as (keyof Options)[]) {
   const el = $<HTMLInputElement>('opt' + k[0].toUpperCase() + k.slice(1));
@@ -81,6 +83,7 @@ function start(cat: string) {
   S = {cat, level: 0, used: new Set(), life: {l50: true, laud: true, lphone: true}, cur: null, sel: null, busy: false, time: 0};
   (['l50', 'laud', 'lphone'] as const).forEach(id => $(id).classList.remove('used'));
   $('sub').textContent = `${L(MODES[mode][0], 'Armeija')}: ${title(cat)}`;
+  $('answers').hidden = typed(); $('typed').hidden = !typed();
   show('play');
   lock(true);
   next();
@@ -119,6 +122,7 @@ async function next() {
   renderLadder();
   startTimer();
   lock(false);
+  if (typed()) { word.value = ''; word.classList.remove('sel', 'ok', 'bad'); word.focus({preventScroll: true}); }
   S.ahead = S.level < 14 ? draw(S.level + 1) : undefined;
   S.ahead?.then(n => { if (n.q.img) photo(n.q.img); });
 }
@@ -146,9 +150,10 @@ function startTimer() {
 }
 
 const buttons = () => [...$('answers').children] as HTMLButtonElement[];
-const text = (b: HTMLButtonElement) => b.lastChild!.textContent!;
+const text = (b: HTMLElement) => b.lastChild!.textContent!;
 const lock = (on: boolean) => {
   buttons().forEach(b => b.disabled = on);
+  $('typed').inert = on;
   (['l50', 'laud', 'lphone', 'walk'] as const).forEach(id => ($(id) as HTMLButtonElement).disabled = on || (id !== 'walk' && !S.life[id]));
 };
 const reveal = () => buttons().forEach(b => { if (text(b) === cur().a) b.classList.add('ok'); });
@@ -169,7 +174,16 @@ function pick(btn: HTMLButtonElement) {
   answer(btn);
 }
 
-function answer(btn: HTMLButtonElement) {
+// Typed ranks: case, dots and one typo are forgiven, but another real rank is never a typo (alikersantti, ylikersantti).
+const word = $<HTMLInputElement>('word');
+$('typed').onsubmit = e => {
+  e.preventDefault();
+  if (!norm(word.value)) return;
+  const ranks = [...new Set(CATS[S.cat].insignia!.flat().map(r => r.split('=')[0])), 'Aliluutnantti']; // navy rank, one letter from yliluutnantti
+  answer(word, ranks[match({text: '', answers: ranks.map(name => ({name, rare: false, keys: [norm(name)]}))}, word.value)] ?? '');
+};
+
+function answer(btn: HTMLElement, said = text(btn)) {
   if (S.busy) return;
   S.busy = true; S.sel = null;
   clearInterval(tick);
@@ -177,8 +191,9 @@ function answer(btn: HTMLButtonElement) {
   btn.classList.add('sel'); SFX.sel();
   $('status').textContent = L('Locked in…', 'Lukittu…');
   later(() => {
-    const right = text(btn) === cur().a;
+    const right = said === cur().a;
     reveal();
+    if (right) btn.classList.add('ok');
     $('status').textContent = cur().why ?? '';
     if (!right) btn.classList.add('bad');
     if (right) SFX.ok(); else SFX.bad();
@@ -225,6 +240,7 @@ $('l50').onclick = () => {
     b.classList.add('hide'); b.disabled = true;
     if (S.sel === b) { b.classList.remove('sel'); S.sel = null; }
   });
+  if (typed()) $('status').textContent = cur().opts.filter(o => !hidden().includes(o)).join(' vai ') + '?';
 };
 
 $('laud').onclick = () => {
@@ -234,7 +250,7 @@ $('laud').onclick = () => {
   const w = cur().opts.map(o => gone.includes(o) ? 0 : (o === cur().a && Math.random() < accuracy ? 40 + rnd(40) : 5 + rnd(30)));
   const sum = w.reduce((a, b) => a + b, 0);
   const pct = w.map(x => Math.round(x / sum * 100));
-  dialog(L('Ask the audience', 'Kysy yleisöltä'), `<div class="bars">${pct.map((p, i) => `<div class="bar"><span>${p}%</span><i style="height:${p}%"></i><b>${'ABCD'[i]}</b></div>`).join('')}</div>`);
+  dialog(L('Ask the audience', 'Kysy yleisöltä'), `<div class="bars">${pct.map((p, i) => `<div class="bar"><span>${p}%</span><i style="height:${p}%"></i><b>${typed() ? cur().opts[i] : 'ABCD'[i]}</b></div>`).join('')}</div>`);
 };
 
 $('lphone').onclick = () => {
@@ -243,7 +259,7 @@ $('lphone').onclick = () => {
   const knows = Math.random() < 0.95 - S.level * 0.045;
   const guess = knows ? cur().a : left[rnd(left.length)];
   const letter = 'ABCD'[cur().opts.indexOf(guess)];
-  const g = `<b>${letter}, ${guess}</b>`;
+  const g = `<b>${typed() ? '' : letter + ', '}${guess}</b>`;
   const line = knows && S.level < 10 ? L(`Oh, I know this one. It's ${g}. Definitely.`, `Tämän minä tiedän. Se on ${g}. Ehdottomasti.`)
     : knows ? L(`I think it's ${g}. Pretty sure, but don't quote me.`, `Luulen, että se on ${g}. Melko varma, mutta älä lainaa minua.`)
     : L(`Honestly, no idea. If I had to guess, ${g}? Sorry.`, `Ei aavistustakaan. Jos pitäisi arvata, ${g}? Sori.`);
@@ -257,7 +273,7 @@ $('walk').onclick = () => {
 };
 
 document.onkeydown = e => {
-  if (dlg.open || !$('play').classList.contains('on') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (dlg.open || typed() || !$('play').classList.contains('on') || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
   const i = k.length === 1 ? Math.max('abcd'.indexOf(k), '1234'.indexOf(k)) : -1;
   const life = ({f: 'l50', h: 'laud', p: 'lphone', w: 'walk'} as Record<string, string>)[k];
